@@ -3,41 +3,55 @@
 **Propósito. Disciplina. Evolução.**
 Marca institucional: Dr. Robson Dieyson — Saúde • Propósito • Vida Plena
 
-Planner pessoal de vida e metas: Hoje, Agenda, Metas (com plano de ações e distribuição automática na agenda), Hábitos, Revisões e PDCA, Roda da Vida, Diário, Relatórios, Mentor Estratégico (IA) e módulos opcionais (Finanças, Saúde, Equilíbrio Emocional, Propósito, Sonhos, Jornada, Mentorias).
+Planner pessoal de vida e metas, instalável na tela de início (PWA), com sincronização na nuvem pelo Supabase.
 
 ## Estrutura
 
 ```
-index.html          aplicativo completo (HTML + CSS + JavaScript, sem build)
-brand/logo.webp     logotipo oficial (símbolo + nome), fundo transparente
-brand/symbol.webp   símbolo dourado isolado (ícone, cabeçalho no celular)
+index.html             aplicativo completo (sem build)
+config.js              endereço e chave pública do Supabase
+manifest.webmanifest   dados do app instalável
+sw.js                  funcionamento offline e aviso de nova versão
+brand/                 logotipo oficial e símbolo dourado
+icons/                 ícones do app (32 a 512 px, maskable, Apple)
+supabase/schema.sql    tabela e regras de segurança (RLS) do banco
+netlify.toml           configuração de hospedagem no Netlify
 ```
 
-## Como rodar
+## Colocar no ar (uma vez)
 
-Abra `index.html` em qualquer servidor estático, por exemplo:
+### 1. Supabase (banco de dados — plano gratuito)
+1. Crie uma conta em https://supabase.com e um projeto novo (região: São Paulo).
+2. Abra **SQL Editor → New query**, cole o conteúdo de `supabase/schema.sql` e toque em **Run**.
+3. Em **Project Settings → API**, copie a **Project URL** e a chave **anon public**.
+4. Coloque as duas em `config.js`. Nunca use a chave `service_role`.
 
-```bash
-npx serve .
-```
+### 2. Netlify (hospedagem)
+1. Em https://app.netlify.com → **Add new site → Import an existing project → GitHub** → escolha `planner-2027`.
+2. Não precisa de comando de build. Publique.
+3. Volte ao Supabase em **Authentication → URL Configuration** e coloque o endereço do Netlify em **Site URL** (para os e-mails de confirmação e de nova senha abrirem o app).
 
-Fora do Claude, o app funciona com salvamento **local** (no navegador). Sincronização na nuvem, Mentor de IA e download de arquivos usam recursos da hospedagem no Claude e ficam indisponíveis — o app mostra isso claramente.
+### 3. Instalar
+- **iPhone:** abra o endereço no Safari → Compartilhar → **Adicionar à Tela de Início**.
+- **Android / computador (Chrome ou Edge):** Ajustes do planner → **Instalar aplicativo**.
 
-## Versão publicada
+Entre com o mesmo e-mail e senha em todos os aparelhos para ver os mesmos dados.
 
-https://claude.ai/artifact/Khs6PMVDbTjwCQXeSYdbLe
+## Como a sincronização funciona
+- Tudo é salvo primeiro no aparelho (funciona sem internet) e enviado ao Supabase em seguida.
+- Ao voltar para o app, ele busca as alterações feitas nos outros aparelhos.
+- Cada pessoa só acessa os próprios dados (Row Level Security).
+- Plano gratuito do Supabase: 500 MB de banco; projetos sem uso por 7 dias são pausados (basta abrir o painel para reativar).
 
-## Status
+## Versão no Claude
+https://claude.ai/artifact/Khs6PMVDbTjwCQXeSYdbLe — dentro do Claude, sincroniza pela conta Claude e tem o Mentor de IA.
 
+## Limitações
 | Recurso | Situação |
 |---|---|
-| Hoje, Agenda, Metas, Hábitos, Revisões/PDCA, Roda da Vida, Diário, Relatórios | Funcionando |
-| Distribuição automática de ações (limite diário, feriados, fins de semana, dependências) | Funcionando |
-| Calendário de qualquer ano com feriados nacionais (2027 = 365 dias) | Funcionando |
-| Exportação JSON, CSV, ICS e relatório para impressão | Funcionando |
-| Sincronização na nuvem e Mentor IA | Funcionando dentro do Claude |
-| PWA instalável, login próprio, Google Agenda, pagamentos, contas de mentor | Requer deploy próprio (ex.: Vercel + Supabase) |
-
-Não há alegação de conformidade com a LGPD; revisão jurídica e de segurança é necessária antes de uso comercial.
+| Mentor de IA | Só na versão do Claude (no app instalado precisa de uma função de servidor com chave de IA) |
+| Google Agenda, pagamentos, contas de mentor | Não implementados; use exportar/importar .ics |
+| Notificações push | Não implementadas |
+| LGPD | Sem alegação de conformidade; revisão jurídica antes de uso comercial |
 
 © Dr. Robson Dieyson. Logotipo e marca de uso exclusivo.

@@ -5,8 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101010">
 <title>Planner 2027</title>
-<link rel="icon" href="brand/symbol.webp">
-<link rel="apple-touch-icon" href="brand/symbol.webp">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Planner 2027">
+<script src="config.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -207,26 +213,57 @@ const blank=()=>({
 });
 let S=blank();
 const LSK='planner2027.v1';
-let syncState='local',dirty=new Set(),flushT=null,db=null,me=null,flushing=false;
+let installEvt=null,syncState='local',dirty=new Set(),flushT=null,R=null,flushing=false,backend=null,sb=null,sbUser=null;
+const CFG=window.PLANNER_CONFIG||{};const SB_ON=!window.claude&&!!(CFG.supabaseUrl&&CFG.supabaseAnonKey);
+const OWNK='planner2027.owner';
 function lsLoad(){try{const r=localStorage.getItem(LSK);if(r){const o=JSON.parse(r);const b=blank();for(const k of KEYS)b[k]=Object.assign(b[k],o[k]||{});return b}}catch(e){}return null}
 function lsSave(){try{localStorage.setItem(LSK,JSON.stringify(S))}catch(e){}}
-function save(...keys){for(const k of keys){S[k].updatedAt=Date.now();dirty.add(k)}lsSave();if(db&&me){syncState='pend';paintSync();clearTimeout(flushT);flushT=setTimeout(flush,900)}}
-async function flush(){if(!db||!me||flushing)return;flushing=true;try{for(const k of [...dirty]){dirty.delete(k);try{await db.collection('data/users/'+me).doc(k).set(JSON.parse(JSON.stringify(S[k])))}catch(e){dirty.add(k);throw e}}syncState=dirty.size?'pend':'cloud'}catch(e){syncState=(e&&e.code==='quota_exceeded')?'quota':'err'}flushing=false;paintSync()}
-function paintSync(){const m={local:['Somente neste aparelho','warn'],cloud:['Salvo na nuvem','ok'],pend:['Sincronizando…','info'],err:['Falha ao sincronizar — tentar de novo','err'],quota:['Limite de armazenamento','err']}[syncState];const el=$('#sync');el.textContent=m[0];el.className='tag '+m[1];const s2=document.getElementById('sync2');if(s2){s2.textContent=m[0];s2.className='tag '+m[1]}}
+function save(...keys){for(const k of keys){S[k].updatedAt=Date.now();dirty.add(k)}lsSave();if(R){syncState='pend';paintSync();clearTimeout(flushT);flushT=setTimeout(flush,900)}}
+async function flush(){if(!R||flushing)return;if(!navigator.onLine){syncState='off';paintSync();return}flushing=true;try{for(const k of [...dirty]){dirty.delete(k);try{await R.put(k,JSON.parse(JSON.stringify(S[k])))}catch(e){dirty.add(k);throw e}}syncState=dirty.size?'pend':'cloud'}catch(e){syncState=(e&&e.code==='quota_exceeded')?'quota':'err'}flushing=false;paintSync()}
+function paintSync(){const m={local:['Somente neste aparelho','warn'],cloud:['Sincronizado','ok'],pend:['Sincronizando…','info'],off:['Sem internet — salvo no aparelho','warn'],err:['Falha ao sincronizar — tentar de novo','err'],quota:['Limite de armazenamento','err'],login:['Entre para sincronizar','warn']}[syncState];for(const id of['sync','sync2']){const el=document.getElementById(id);if(el){el.textContent=m[0];el.className='tag '+m[1]}}}
+async function pull(preferRemote){
+ const remote=await R.getAll();const any=Object.keys(remote).length>0;let changed=false;
+ if(any){for(const k of KEYS){const r=remote[k];if(r&&(preferRemote||!S[k].updatedAt||(r.updatedAt||0)>S[k].updatedAt)){S[k]=Object.assign(blank()[k],JSON.parse(JSON.stringify(r)));changed=true}else if(S[k].updatedAt&&(!r||(r.updatedAt||0)<S[k].updatedAt))dirty.add(k)}lsSave()}
+ else if(S.core.profile.onboarded)KEYS.forEach(k=>dirty.add(k));
+ syncState='cloud';if(dirty.size)await flush();if(changed){render._r=route;render()}paintSync();return changed}
 async function connect(){
- const cl=window.claude;if(!cl)return;
- try{const u=await cl.use('user');me=u?await u.id():null;db=await cl.use('db')}catch(e){db=null}
- if(!db||!me){paintSync();return}
- try{
-  const remote={};let any=false;
-  await Promise.all(KEYS.map(async k=>{const s=await db.collection('data/users/'+me).doc(k).get();if(s.exists){remote[k]=s.data();any=true}}));
-  if(any){let changed=false;for(const k of KEYS){const r=remote[k];if(r&&(!S[k].updatedAt||(r.updatedAt||0)>S[k].updatedAt)){S[k]=Object.assign(blank()[k],JSON.parse(JSON.stringify(r)));changed=true}else if(S[k].updatedAt&&(!r||(r.updatedAt||0)<S[k].updatedAt))dirty.add(k)}lsSave();if(changed)render()}
-  else if(S.core.profile.onboarded)KEYS.forEach(k=>dirty.add(k));
-  syncState='cloud';if(dirty.size)flush();
- }catch(e){syncState='err'}
+ const cl=window.claude;
+ if(cl){let db=null,me=null;try{const u=await cl.use('user');me=u?await u.id():null;db=await cl.use('db')}catch(e){db=null}
+  if(!db||!me){paintSync();return}backend='claude';
+  const col=()=>db.collection('data/users/'+me);
+  R={getAll:async()=>{const o={};await Promise.all(KEYS.map(async k=>{const s=await col().doc(k).get();if(s.exists)o[k]=s.data()}));return o},put:(k,d)=>col().doc(k).set(d),del:k=>col().doc(k).delete()};
+  try{await pull(false)}catch(e){syncState='err';paintSync()}return}
+ if(SB_ON)return sbInit();
  paintSync();
 }
-addEventListener('online',()=>{if(dirty.size)flush()});
+async function loadScript(src){return new Promise((ok,no)=>{const sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)})}
+async function sbInit(){
+ try{if(!window.supabase)await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js');sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})}catch(e){syncState='err';paintSync();return}
+ backend='supabase';
+ sb.auth.onAuthStateChange((ev,ses)=>{if(ev==='PASSWORD_RECOVERY')setTimeout(newPasswordForm,300);if(ev==='SIGNED_OUT'){sbUser=null;R=null;syncState='login';paintSync()}});
+ const{data}=await sb.auth.getSession().catch(()=>({data:{}}));
+ if(data&&data.session){await sbAttach(data.session.user)}else{syncState='login';paintSync();if(route==='ajustes')render()}
+}
+async function sbAttach(user){
+ sbUser=user;const T2='planner_state';
+ R={getAll:async()=>{const{data,error}=await sb.from(T2).select('key,data').eq('user_id',user.id);if(error)throw error;const o={};for(const r of data||[])o[r.key]=r.data;return o},
+  put:async(k,d)=>{const{error}=await sb.from(T2).upsert({user_id:user.id,key:k,data:d,updated_at:new Date().toISOString()},{onConflict:'user_id,key'});if(error)throw error},
+  del:async k=>{const{error}=await sb.from(T2).delete().eq('user_id',user.id).eq('key',k);if(error)throw error}};
+ let owner=null;try{owner=localStorage.getItem(OWNK)}catch(e){}
+ try{await pull(owner!==user.id);try{localStorage.setItem(OWNK,user.id)}catch(e){}}catch(e){syncState=navigator.onLine?'err':'off';paintSync()}
+ render._r=route;render();
+}
+function loginForm(){
+ modal('Entrar para sincronizar',`<p class="muted" style="margin-bottom:12px">Use o mesmo e-mail e senha no celular e no computador para ver os mesmos dados.</p><div class="fgrid">${field('E-mail',`<input type="email" name="email" required autocomplete="email">`)}${field('Senha (mínimo 8 caracteres)',`<input type="password" name="pw" required minlength="8" autocomplete="current-password">`)}${field('Eu quero',sel('acao',[['entrar','Entrar na minha conta'],['criar','Criar minha conta (primeira vez)']],'entrar'))}</div>`,{ok:'Continuar',extra:'<button type="button" class="btn ghost" data-act="sbReset" style="margin-right:auto">Esqueci a senha</button>',cb:f=>{doLogin(f);return 'Aguarde…'}})}
+async function doLogin(f){const err=t=>{const el=$('#dlgerr');if(el)el.textContent=t};
+ try{if(f.acao==='criar'){const{data,error}=await sb.auth.signUp({email:f.email.trim(),password:f.pw,options:{emailRedirectTo:location.origin+location.pathname}});if(error)throw error;if(!data.session){err('Conta criada! Abra o e-mail de confirmação que enviamos, toque no link e depois entre aqui.');return}await sbAttach(data.session.user)}
+  else{const{data,error}=await sb.auth.signInWithPassword({email:f.email.trim(),password:f.pw});if(error)throw error;await sbAttach(data.user)}
+  $('#dlg').close();toast('Conectado — seus dados estão sincronizados')}
+ catch(e){const m=String(e&&e.message||e);err(/Invalid login/i.test(m)?'E-mail ou senha incorretos.':/not confirmed/i.test(m)?'Confirme seu e-mail (veja a caixa de entrada) antes de entrar.':/already registered/i.test(m)?'Este e-mail já tem conta. Escolha “Entrar”.':/fetch|network/i.test(m)?'Sem conexão com a internet.':'Não foi possível: '+m)}}
+function newPasswordForm(){modal('Criar nova senha',`${field('Nova senha (mínimo 8 caracteres)',`<input type="password" name="pw" required minlength="8" autocomplete="new-password">`)}`,{cb:f=>{sb.auth.updateUser({password:f.pw}).then(({error})=>{if(error){const el=$('#dlgerr');if(el)el.textContent=error.message}else{$('#dlg').close();toast('Senha alterada')}});return 'Aguarde…'}})}
+addEventListener('online',()=>{if(R){dirty.size?flush():(syncState='cloud',paintSync())}});
+addEventListener('offline',()=>{if(R){syncState='off';paintSync()}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&R&&backend==='supabase'&&navigator.onLine&&!flushing)pull(false).catch(()=>{})});
 
 /* ===== datas e feriados ===== */
 const tz=()=>S.core.settings.tz||'America/Sao_Paulo';
@@ -479,7 +516,7 @@ const SYS=`Você é o "Meu Mentor Estratégico", assistente de IA do aplicativo 
 async function sendChat(q){if(!q.trim()||mentorBusy)return;S.chat.list.push({r:'user',c:q,t:Date.now()});save('chat');mentorBusy=true;render();
  const box=$('#chat');const bub=document.createElement('div');bub.className='msg a';bub.textContent='Pensando…';box.appendChild(bub);bub.scrollIntoView({block:'end'});
  const sample=window.claude?await window.claude.use('sample').catch(()=>null):null;
- if(!sample){const t='[Modo demonstração — nenhuma IA conectada nesta visualização] Não consigo gerar uma resposta real aqui. Abra o Planner pelo link no aplicativo Claude, conectado à sua conta, para usar o mentor de IA.';S.chat.list.push({r:'assistant',c:t});save('chat');mentorBusy=false;render();return}
+ if(!sample){const t='[Mentor indisponível nesta versão] O Mentor de IA funciona quando o Planner é aberto pelo link do Claude. No app instalado, ele ainda não está conectado a uma IA — nenhuma resposta é gerada aqui.';S.chat.list.push({r:'assistant',c:t});save('chat');mentorBusy=false;render();return}
  const hist=S.chat.list.slice(-12);const input=[{role:'user',content:SYS+'\n\nDADOS AUTORIZADOS:\n'+aiContext()},{role:'assistant',content:'Entendido. Vou usar apenas esses dados.'},...hist.map(m=>({role:m.r==='user'?'user':'assistant',content:m.c}))];
  try{const r=await sample(input,{cache:false,onText:({text})=>{bub.textContent=text}});S.chat.list.push({r:'assistant',c:r.text});}catch(e){S.chat.list.push({r:'assistant',c:e&&e.code==='rate_limited'?'Muitas mensagens em pouco tempo. Aguarde um instante e tente de novo.':e&&e.code==='not_granted'?'O acesso à IA não foi autorizado nesta visualização.':'Não foi possível falar com a IA agora. Tente novamente.'})}
  if(S.chat.list.length>200)S.chat.list=S.chat.list.slice(-200);save('chat');mentorBusy=false;render();setTimeout(()=>{const c=$('#chat');c&&c.lastElementChild&&c.lastElementChild.scrollIntoView({block:'end'})},50)}
@@ -491,11 +528,16 @@ V.mentoria=()=>{const s=S.core.settings.sharing;return`<div class="head"><div><s
  <div class="card sec"><h3>Histórico de permissões</h3><div class="list">${S.core.settings.audit.slice().reverse().slice(0,30).map(a=>`<div class="item"><small class="num">${new Date(a.t).toLocaleString('pt-BR',{timeZone:tz()})}</small><span class="grow">${esc(a.m)}</span></div>`).join('')||'<p class="empty">Nenhuma alteração registrada.</p>'}</div></div>`};
 V.planos=()=>`<div class="head"><div><small>Valores ilustrativos — modo demonstração</small><h1>Planos</h1></div></div><div class="banner">Nenhuma cobrança é feita aqui. Preços reais dependem de configuração do administrador e da integração com o provedor de pagamento (checkout hospedado e webhooks verificados no servidor).</div><div class="grid g3">${[['Gratuito','R$ 0','Planejamento, ações, metas básicas, hábitos, relatórios essenciais',1],['Premium','R$ XX/mês (ilustrativo)','Análises avançadas, Mentor IA, exportações, automações, integrações'],['Mentor','R$ XX/mês (ilustrativo)','Gestão de mentorados com permissão explícita, sessões, feedback e relatórios']].map(([n,p,f,cur])=>`<div class="card ${cur?'gold':''} stack"><h2>${n}</h2><p class="kpi" style="font-size:22px">${p}</p><p class="muted">${f}</p>${cur?'<span class="tag ok">Plano atual</span>':'<button class="btn" disabled title="Pagamento não configurado">Indisponível na demonstração</button>'}</div>`).join('')}</div><div class="card sec"><h3>Histórico de cobrança</h3><p class="empty">Sem cobranças.</p></div>`;
 V.ajustes=()=>{const s=S.core.settings;return`<div class="head"><div><small>Preferências, privacidade e dados</small><h1>Ajustes</h1></div><span class="tag" id="sync3">${$('#sync').textContent}</span></div>
- <div class="grid g2"><form class="card fgrid" data-form="profile"><h3>Perfil e rotina</h3>${field('Nome',`<input name="name" value="${esc(S.core.profile.name)}">`)}<div class="fgrid two">${field('Início do expediente',`<input type="time" name="start" value="${s.work.start}">`)}${field('Fim do expediente',`<input type="time" name="end" value="${s.work.end}">`)}</div>${field('Limite diário para ações de metas (min)',`<input type="number" name="limit" min="15" step="15" value="${s.work.limit}">`)}${field('Fuso horário',sel('tz',['America/Sao_Paulo','America/Manaus','America/Belem','America/Fortaleza','America/Recife','America/Cuiaba','America/Rio_Branco','America/Noronha'],s.tz))}${field('Tema',sel('theme',[['dark','Escuro (principal)'],['light','Claro']],s.theme))}<button class="btn pri">Salvar</button></form>
+ <div class="grid g2">${accountCard()}${installCard()}<form class="card fgrid" data-form="profile"><h3>Perfil e rotina</h3>${field('Nome',`<input name="name" value="${esc(S.core.profile.name)}">`)}<div class="fgrid two">${field('Início do expediente',`<input type="time" name="start" value="${s.work.start}">`)}${field('Fim do expediente',`<input type="time" name="end" value="${s.work.end}">`)}</div>${field('Limite diário para ações de metas (min)',`<input type="number" name="limit" min="15" step="15" value="${s.work.limit}">`)}${field('Fuso horário',sel('tz',['America/Sao_Paulo','America/Manaus','America/Belem','America/Fortaleza','America/Recife','America/Cuiaba','America/Rio_Branco','America/Noronha'],s.tz))}${field('Tema',sel('theme',[['dark','Escuro (principal)'],['light','Claro']],s.theme))}<button class="btn pri">Salvar</button></form>
  <div class="card"><h3>Módulos</h3><div class="list">${[['fin','Minhas Finanças'],['health','Minha Saúde'],['emo','Equilíbrio Emocional'],['spirit','Propósito e Espiritualidade'],['gam','Gamificação (pontos e níveis)']].map(([k,n])=>`<label class="item" style="cursor:pointer"><input type="checkbox" data-act="toggleMod" data-k="${k}" ${s.modules[k]?'checked':''}><span class="grow">${n}</span></label>`).join('')}</div></div>
  <div class="card"><h3>O que a IA pode ler</h3><small>Somente o necessário é enviado, e só quando você usa o Mentor.</small><div class="list">${Object.entries(AI_SC).map(([k,n])=>`<label class="item" style="cursor:pointer"><input type="checkbox" data-act="toggleAI" data-k="${k}" ${s.ai[k]?'checked':''}><span class="grow">${n}</span>${['fin','journal','emo','health'].includes(k)?'<span class="tag warn">sensível</span>':''}</label>`).join('')}</div></div>
  <div class="card"><h3>Feriados</h3><label class="item"><input type="checkbox" data-act="toggleFac" ${s.holidays.facultativos?'checked':''}><span class="grow">Mostrar Carnaval e Corpus Christi (pontos facultativos)</span></label><div class="list">${(s.holidays.custom||[]).map((c,i)=>`<div class="item"><span class="grow">${c.md.split('-').reverse().join('/')} · ${esc(c.n)}</span><button class="iconbtn" data-act="delHol" data-i="${i}" aria-label="Remover">✕</button></div>`).join('')}</div><button class="btn sm" data-act="addHol">+ Feriado municipal/estadual</button></div>
- <div class="card"><h3>Seus dados</h3><p class="muted" style="margin-bottom:10px">Armazenamento: <span id="sync4">${$('#sync').textContent}</span>. Dados na nuvem ficam na sua área privada deste aplicativo; uma cópia também fica neste aparelho para uso offline.</p><div class="row"><button class="btn sm" data-act="exportJSON">Exportar tudo (JSON)</button><button class="btn sm" data-act="importJSON">Restaurar backup</button><button class="btn sm" data-act="retrySync">Sincronizar agora</button><button class="btn sm" data-act="icsExport">Exportar agenda (.ics)</button><button class="btn sm" data-act="icsImport">Importar agenda (.ics)</button>${S.core.demo?'<button class="btn sm" data-act="clearDemo">Limpar dados de demonstração</button>':'<button class="btn sm ghost" data-act="loadDemo">Carregar demonstração</button>'}<button class="btn sm danger" data-act="wipe">Excluir todos os meus dados</button></div></div></div>`};
+ <div class="card"><h3>Seus dados</h3><p class="muted" style="margin-bottom:10px">Armazenamento: <span id="sync4">${$('#sync').textContent}</span>. Uma cópia fica sempre neste aparelho, para funcionar sem internet.</p><div class="row"><button class="btn sm" data-act="exportJSON">Exportar tudo (JSON)</button><button class="btn sm" data-act="importJSON">Restaurar backup</button><button class="btn sm" data-act="retrySync">Sincronizar agora</button><button class="btn sm" data-act="icsExport">Exportar agenda (.ics)</button><button class="btn sm" data-act="icsImport">Importar agenda (.ics)</button>${S.core.demo?'<button class="btn sm" data-act="clearDemo">Limpar dados de demonstração</button>':'<button class="btn sm ghost" data-act="loadDemo">Carregar demonstração</button>'}<button class="btn sm danger" data-act="wipe">Excluir todos os meus dados</button></div></div></div>`};
+function accountCard(){if(window.claude)return`<div class="card"><h3>Conta e sincronização</h3><p class="muted">Aqui dentro do Claude, seus dados sincronizam pela sua conta Claude.</p></div>`;
+ if(!SB_ON)return`<div class="card"><h3>Conta e sincronização</h3><p class="muted">A nuvem (Supabase) ainda não foi configurada nesta instalação. Os dados ficam só neste aparelho.</p></div>`;
+ return`<div class="card"><h3>Conta e sincronização</h3>${sbUser?`<p>Conectado como <b>${esc(sbUser.email||'')}</b></p><p class="muted" style="margin:6px 0 10px">Tudo o que você faz aqui aparece nos seus outros aparelhos.</p><div class="row"><button class="btn sm" data-act="retrySync">Sincronizar agora</button><button class="btn sm ghost" data-act="sbLogout">Sair da conta</button></div>`:`<p class="muted" style="margin-bottom:10px">Entre com e-mail e senha para ver os mesmos dados no celular e no computador.</p><button class="btn pri" data-act="sbLogin">Entrar ou criar conta</button>`}</div>`}
+function installCard(){if(window.claude)return'';const st=matchMedia('(display-mode: standalone)').matches||navigator.standalone;const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+ return`<div class="card"><h3>App na tela de início</h3>${st?'<p><span class="tag ok">Instalado</span> Você está usando o app instalado.</p>':installEvt?'<p class="muted" style="margin-bottom:10px">Instale para abrir em tela cheia, com o ícone dourado.</p><button class="btn pri" data-act="installApp">Instalar aplicativo</button>':ios?'<p class="muted">No iPhone: abra este endereço no <b>Safari</b>, toque em <b>Compartilhar</b> (quadrado com seta) e depois em <b>Adicionar à Tela de Início</b>.</p>':'<p class="muted">No Chrome ou Edge: menu ⋮ → <b>Instalar aplicativo</b> (ou o ícone de instalar na barra de endereço).</p>'}</div>`}
 V.status=()=>`<div class="head"><div><small>Transparência</small><h1>Status do produto</h1></div></div><div class="card scroll"><table class="stack2"><thead><tr><th>Recurso</th><th>Situação</th><th>Observação</th></tr></thead><tbody>${[
 ['Painel, agenda (ano/tri/mês/semana/dia/lista), metas, ações, hábitos, Roda da Vida, revisões, PDCA, diário, sonhos, finanças, saúde, emocional, propósito','ok','Funcionando','Dados reais seus, calculados dos registros'],
 ['Agendamento automático com prévia','ok','Funcionando','Considera limite diário, fins de semana, feriados, descanso, dependências e prazo'],
@@ -519,7 +561,7 @@ let ob={step:0,data:{areas:[],habits:[]}};const OBO=[0,1,3,4];
 const OBH=[['Beber água','quant',2000,'ml','Saúde física'],['Ler 20 minutos','bin',1,'','Desenvolvimento intelectual'],['Atividade física','bin',1,'','Saúde física'],['Gratidão diária','bin',1,'','Espiritualidade e propósito'],['Planejar o dia seguinte','bin',1,'','Crescimento pessoal'],['Dormir até 23h','bin',1,'','Qualidade de vida']];
 function onboarding(){const st=ob.step,D=ob.data;const steps=['Boas-vindas','Seu nome','','Sua meta principal','Seus hábitos'];const ix=OBO.indexOf(st);
  let b='';
- if(st===0)b=`<div style="text-align:center"><img src="brand/logo.webp" alt="Dr. Robson Dieyson — Saúde • Propósito • Vida Plena" style="width:100%;max-width:420px;height:auto;display:block;margin:0 auto"><div class="divider"></div><h1>PLANNER 2027</h1><p class="muted" style="margin:14px 0 22px">Construa uma vida com propósito, disciplina e evolução.</p><div class="stack"><button class="btn pri" style="width:100%" data-act="obNext">Começar meu planejamento</button><button class="btn" style="width:100%" data-act="obDemo">Explorar com dados de demonstração</button></div><p style="margin-top:14px"><small>Leva 1 minuto. Você pode pular qualquer etapa.</small></p></div>`;
+ if(st===0)b=`<div style="text-align:center"><img src="brand/logo.webp" alt="Dr. Robson Dieyson — Saúde • Propósito • Vida Plena" style="width:100%;max-width:420px;height:auto;display:block;margin:0 auto"><div class="divider"></div><h1>PLANNER 2027</h1><p class="muted" style="margin:14px 0 22px">Construa uma vida com propósito, disciplina e evolução.</p><div class="stack"><button class="btn pri" style="width:100%" data-act="obNext">Começar meu planejamento</button>${SB_ON?'<button class="btn" style="width:100%" data-act="sbLogin">Já tenho conta — entrar</button>':''}<button class="btn ${SB_ON?'ghost':''}" style="width:100%" data-act="obDemo">Explorar com dados de demonstração</button></div><p style="margin-top:14px"><small>Leva 1 minuto. Você pode pular qualquer etapa.</small></p></div>`;
  if(st===1)b=`<h2>Como podemos chamar você?</h2><div class="fgrid" style="margin-top:14px">${field('Nome',`<input id="obName" value="${esc(D.name||S.core.profile.name||'')}" autocomplete="name">`)}</div>`;
  if(st===2)b=`<h2>Quais áreas são prioridade em 2027?</h2><p class="muted">Escolha até 4.</p><div class="chips" style="margin-top:14px">${AREAS.map(a=>`<button class="chip ${D.areas.includes(a)?'on':''}" data-act="obArea" data-v="${esc(a)}" aria-pressed="${D.areas.includes(a)}">${a}</button>`).join('')}</div>`;
  if(st===3)b=`<h2>Qual seu principal objetivo para 2027?</h2><div class="fgrid" style="margin-top:14px">${field('Objetivo',`<input id="obGoal" value="${esc(D.goal||'')}" placeholder="Ex.: Publicar meu livro">`)}${field('Por que isso importa para você? (opcional)',`<textarea id="obWhy">${esc(D.why||'')}</textarea>`)}${field('Prazo',`<input type="date" id="obDl" value="${D.dl||'2027-12-31'}">`)}</div>`;
@@ -578,7 +620,7 @@ function txForm(t){const isNew=!t;t=t||{date:today(),type:'out',cat:'Alimentaç�
  {extra:isNew?'':`<button type="button" class="btn danger" data-act="delTx" data-id="${t.id}" style="margin-right:auto">Excluir</button>`,cb:f=>{const c=toCents(f.amount);if(!(c>0))return'Informe um valor maior que zero (ex.: 150,90).';const n={...t,date:f.date,type:f.type,cat:f.cat,amount:c,desc:f.desc,rec:!!f.rec};if(isNew){n.id=uid();S.fin.list.push(n)}else Object.assign(t,n);save('fin')}})}
 
 /* ===== downloads ===== */
-async function download(filename,data,mime){const dl=window.claude?await window.claude.use('downloads').catch(()=>null):null;if(dl){try{await dl.save({filename,data});toast('Arquivo pronto: '+filename);return}catch(e){if(e&&e.code==='cancelled'){return}}}
+async function download(filename,data,mime){if(!window.claude){try{const u=URL.createObjectURL(new Blob([data],{type:(mime||'text/plain')+';charset=utf-8'}));const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Arquivo salvo: '+filename);return}catch(e){}}const dl=window.claude?await window.claude.use('downloads').catch(()=>null):null;if(dl){try{await dl.save({filename,data});toast('Arquivo pronto: '+filename);return}catch(e){if(e&&e.code==='cancelled'){return}}}
  modal('Copiar conteúdo',`<p class="muted">Não foi possível salvar o arquivo nesta visualização. Copie o conteúdo abaixo e salve como <b>${esc(filename)}</b>.</p><textarea id="cpy" style="width:100%;min-height:260px;font-size:12px">${esc(data)}</textarea>`,{extra:'<button type="button" class="btn pri" data-act="copyTxt">Copiar</button>'})}
 const csvq=v=>{v=String(v??'');return/[",;\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
 function reportHTML(logo){const d=today(),from=addDays(d,-29),ex=execution(from,d),hc=allHabitsConsistency(from,d);
@@ -671,10 +713,12 @@ A.exportCSV=()=>{const h='tipo;titulo;data;concluida;duracao_min;prioridade;meta
 A.exportReport=async()=>{let logo='';try{const b=await (await fetch('brand/logo.webp')).blob();logo=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)})}catch(e){}download('relatorio-planner-2027-'+today()+'.html',reportHTML(logo),'text/html')};
 A.copyTxt=async()=>{try{await navigator.clipboard.writeText($('#cpy').value);toast('Copiado')}catch(e){$('#cpy').select();toast('Selecione e copie manualmente')}};
 A.importJSON=()=>fileInput('.json,application/json',txt=>{let o;try{o=JSON.parse(txt)}catch(e){toast('Arquivo inválido');return}const d=o&&o.data;if(!d||!d.core||!d.tasks||!Array.isArray(d.tasks.list)){toast('Este arquivo não é um backup do Planner 2027');return}confirmBox('Restaurar backup',`Substituir seus dados atuais pelo backup (${d.tasks.list.length} ações, ${(d.objectives?.list||[]).length} metas)? Recomendamos exportar antes.`,()=>{const b=blank();for(const k of KEYS)b[k]=Object.assign(b[k],d[k]||{});S=b;save(...KEYS);toast('Backup restaurado')})});
-A.retrySync=()=>{if(!db){toast('Nuvem indisponível nesta visualização — dados salvos no aparelho');return}KEYS.forEach(k=>dirty.add(k));flush()};
+A.retrySync=()=>{if(!R){if(backend==='supabase'){loginForm();return}toast('Nuvem indisponível aqui — dados salvos no aparelho');return}pull(false).then(()=>toast('Sincronizado')).catch(()=>{syncState='err';paintSync()})};
+A.sbLogin=()=>loginForm();A.sbLogout=()=>confirmBox('Sair da conta','Você sai da conta neste aparelho e os dados locais deste aparelho são apagados. Na nuvem, tudo continua salvo.',async()=>{await sb.auth.signOut().catch(()=>{});try{localStorage.removeItem(LSK);localStorage.removeItem(OWNK)}catch(e){}S=blank();dirty.clear();ob={step:0,data:{areas:[],habits:[]}};render()});
+A.sbReset=async()=>{const em=($('#dlgb input[name=email]')||{}).value;const el=$('#dlgerr')||(()=>{const p=document.createElement('p');p.id='dlgerr';p.style.color='var(--warning)';$('#dlgb').prepend(p);return p})();if(!em){el.textContent='Digite seu e-mail acima e toque de novo em “Esqueci a senha”.';return}const{error}=await sb.auth.resetPasswordForEmail(em.trim(),{redirectTo:location.origin+location.pathname});el.textContent=error?'Não foi possível: '+error.message:'Enviamos um link para criar nova senha. Abra no mesmo aparelho.'};
 A.loadDemo=()=>confirmBox('Carregar demonstração','Isto substitui seus dados atuais por dados fictícios de demonstração.',()=>{seedDemo()});
 A.clearDemo=()=>confirmBox('Limpar demonstração','Remover todos os dados fictícios e começar do zero?',()=>{const core=S.core;S=blank();S.core=core;S.core.demo=false;save(...KEYS)});
-A.wipe=()=>confirmBox('Excluir todos os dados','Apaga metas, ações, hábitos, diário, finanças e demais registros — neste aparelho e na nuvem. Não pode ser desfeito.',async()=>{S=blank();try{localStorage.removeItem(LSK)}catch(e){}if(db&&me){for(const k of KEYS){try{await db.collection('data/users/'+me).doc(k).delete()}catch(e){}}}dirty.clear();ob={step:0,data:{areas:[],habits:[]}};render()});
+A.wipe=()=>confirmBox('Excluir todos os dados','Apaga metas, ações, hábitos, diário, finanças e demais registros — neste aparelho e na nuvem. Não pode ser desfeito.',async()=>{S=blank();try{localStorage.removeItem(LSK)}catch(e){}if(R){for(const k of KEYS){try{await R.del(k)}catch(e){}}}dirty.clear();ob={step:0,data:{areas:[],habits:[]}};render()});
 A.toggleMod=el=>{S.core.settings.modules[el.dataset.k]=el.checked;save('core');render()};
 A.toggleAI=el=>{S.core.settings.ai[el.dataset.k]=el.checked;S.core.settings.audit.push({t:Date.now(),m:`IA: ${AI_SC[el.dataset.k]} ${el.checked?'autorizado':'revogado'}`});save('core')};
 A.toggleShare=el=>{S.core.settings.sharing[el.dataset.k]=el.checked;S.core.settings.audit.push({t:Date.now(),m:`Mentor: ${SHARE[el.dataset.k]} ${el.checked?'compartilhado':'revogado'}`});save('core');render()};
@@ -726,6 +770,15 @@ render();paintSync();
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 setTimeout(()=>{const sp=$('#splash');sp.style.opacity='0';setTimeout(()=>sp.remove(),reduce?0:500)},reduce?300:1100);
 connect();
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;if(route==='ajustes')render()});
+addEventListener('appinstalled',()=>{installEvt=null;toast('Planner instalado na tela de início')});
+A.installApp=async()=>{if(!installEvt)return;installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;render()};
+if(!window.claude&&'serviceWorker' in navigator&&location.protocol==='https:'){
+ navigator.serviceWorker.register('sw.js').then(reg=>{const ask=w=>{const d=document.createElement('div');d.className='toast';d.innerHTML='Nova versão disponível <button class="btn sm pri" style="margin-left:8px">Atualizar</button>';d.querySelector('button').onclick=()=>w.postMessage('skipWaiting');document.body.appendChild(d)};
+  if(reg.waiting&&navigator.serviceWorker.controller)ask(reg.waiting);
+  reg.addEventListener('updatefound',()=>{const w=reg.installing;w&&w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)ask(w)})})}).catch(()=>{});
+ let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!reloaded){reloaded=true;location.reload()}});
+}
 window.__P={S:()=>S,daysInYear,holidays,execution,habitConsistency,objProgress,planSchedule,easter,streak,toCents,parseICS};
 }
 </script>
