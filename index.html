@@ -170,6 +170,20 @@ iframe[src*="netlify"], [class*="netlify"], [id*="netlify"], a[href*="netlify.co
   pointer-events: none !important; 
   position: absolute !important; 
   left: -9999px !important; 
+/* Hide Netlify badge - maximum */
+[data-netlify-badge], .netlify-badge, #netlify-badge,
+iframe[src*="netlify"], a[href*="netlify"],
+div[style*="netlify"], [class*="netlify"], [id*="netlify"],
+body > div:last-child[style], body > a:last-child {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  position: absolute !important;
+  left: -9999px !important;
+  width: 0 !important;
+  height: 0 !important;
+  overflow: hidden !important;
 </style>
 </head>
 <body>
