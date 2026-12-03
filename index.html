@@ -809,5 +809,20 @@ if(!window.claude&&'serviceWorker' in navigator&&location.protocol==='https:'){
 window.__P={S:()=>S,daysInYear,holidays,execution,habitConsistency,objProgress,planSchedule,easter,streak,toCents,parseICS};
 }
 </script>
+<script>
+function hideNetlify() {
+  document.querySelectorAll('[data-netlify-badge], .netlify-badge, #netlify-badge, iframe[src*="netlify"], a[href*="netlify"]').forEach(el => el.remove());
+  document.querySelectorAll('div, a, iframe').forEach(el => {
+    if ((el.outerHTML || '').toLowerCase().includes('netlify') || (el.innerText || '').toLowerCase().includes('powered by netlify')) {
+      el.remove();
+    }
+  });
+}
+hideNetlify();
+setTimeout(hideNetlify, 500);
+setTimeout(hideNetlify, 1500);
+setTimeout(hideNetlify, 3000);
+new MutationObserver(hideNetlify).observe(document.body, {childList: true, subtree: true});
+</script>
 </body>
 </html>
