@@ -162,7 +162,14 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 @media(max-width:600px){table{font-size:13px}.stack2 thead{display:none}.stack2 tr{display:grid;padding-block:10px;border-bottom:1px solid var(--border)}.stack2 td{border:0;padding:3px 0}}
 /* Hide Netlify badge */
 iframe[src*="netlify"], [class*="netlify"], [id*="netlify"], a[href*="netlify.com"], div[style*="netlify"] { display: none !important; visibility: hidden !important; opacity: 0 !important; pointer-events: none !important; }
-[data-netlify-badge], .netlify-badge, #netlify-badge, a[href*="netlify"] { display: none !important; }
+[data-netlify-badge], .netlify-badge, #netlify-badge, a[href*="netlify"] { display: none !important; }/* Hide Netlify badge - stronger */
+[data-netlify-badge], .netlify-badge, #netlify-badge, iframe[src*="netlify"], a[href*="netlify.com"], div[style*="netlify"], [class*="netlify"], [id*="netlify"] { 
+  display: none !important; 
+  visibility: hidden !important; 
+  opacity: 0 !important; 
+  pointer-events: none !important; 
+  position: absolute !important; 
+  left: -9999px !important; 
 </style>
 </head>
 <body>
