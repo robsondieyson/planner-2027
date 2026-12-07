@@ -3,5 +3,5 @@
 // NUNCA coloque aqui a "service_role key".
 window.PLANNER_CONFIG = {
   supabaseUrl: "https://vqwgibebmoedpwbzqybrb.supabase.co",
-  supabaseAnonKey: "sb_publishable_I48FD_UmWR6JF-ieu5x4Fw_BFCzw876"
+  supabaseAnonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZxd2dpYmVibW9lZHB3YnpxeXJiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2NjkxNDAsImV4cCI6MjExMjI0NTE0MH0.ksrTpzQ5ceQ7eV5ius43RYVk4EMNx1d2gofOdgTClH4"
 };
