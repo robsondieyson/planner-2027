@@ -10,8 +10,8 @@ Planner pessoal de vida e metas, instalável na tela de início (PWA), com sincr
 ```
 index.html             aplicativo completo (sem build)
 config.js              endereço e chave pública do Supabase
+sw.js                  funcionamento offline, avisos e badge
 manifest.webmanifest   dados do app instalável
-sw.js                  funcionamento offline e aviso de nova versão
 brand/                 logotipo oficial e símbolo dourado
 icons/                 ícones do app (32 a 512 px, maskable, Apple)
 supabase/schema.sql    tabela e regras de segurança (RLS) do banco
@@ -51,7 +51,7 @@ https://claude.ai/artifact/Khs6PMVDbTjwCQXeSYdbLe — dentro do Claude, sincroni
 |---|---|
 | Mentor de IA | Só na versão do Claude (no app instalado precisa de uma função de servidor com chave de IA) |
 | Google Agenda, pagamentos, contas de mentor | Não implementados; use exportar/importar .ics |
-| Notificações push | Não implementadas |
+| Notificações push | Local: badge vermelho no ícone + avisos na tela (ative em Ajustes). Push real do servidor requer produção. |
 | LGPD | Sem alegação de conformidade; revisão jurídica antes de uso comercial |
 
 © Dr. Robson Dieyson. Logotipo e marca de uso exclusivo.
