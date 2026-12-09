@@ -552,7 +552,7 @@ V.mentoria=()=>{const s=S.core.settings.sharing;return`<div class="head"><div><s
  <div class="card sec"><h3>Histórico de permissões</h3><div class="list">${S.core.settings.audit.slice().reverse().slice(0,30).map(a=>`<div class="item"><small class="num">${new Date(a.t).toLocaleString('pt-BR',{timeZone:tz()})}</small><span class="grow">${esc(a.m)}</span></div>`).join('')||'<p class="empty">Nenhuma alteração registrada.</p>'}</div></div>`};
 V.planos=()=>`<div class="head"><div><small>Valores ilustrativos — modo demonstração</small><h1>Planos</h1></div></div><div class="banner">Nenhuma cobrança é feita aqui. Preços reais dependem de configuração do administrador e da integração com o provedor de pagamento (checkout hospedado e webhooks verificados no servidor).</div><div class="grid g3">${[['Gratuito','R$ 0','Planejamento, ações, metas básicas, hábitos, relatórios essenciais',1],['Premium','R$ XX/mês (ilustrativo)','Análises avançadas, Mentor IA, exportações, automações, integrações'],['Mentor','R$ XX/mês (ilustrativo)','Gestão de mentorados com permissão explícita, sessões, feedback e relatórios']].map(([n,p,f,cur])=>`<div class="card ${cur?'gold':''} stack"><h2>${n}</h2><p class="kpi" style="font-size:22px">${p}</p><p class="muted">${f}</p>${cur?'<span class="tag ok">Plano atual</span>':'<button class="btn" disabled title="Pagamento não configurado">Indisponível na demonstração</button>'}</div>`).join('')}</div><div class="card sec"><h3>Histórico de cobrança</h3><p class="empty">Sem cobranças.</p></div>`;
 V.ajustes=()=>{const s=S.core.settings;return`<div class="head"><div><small>Preferências, privacidade e dados</small><h1>Ajustes</h1></div><span class="tag" id="sync3">${$('#sync').textContent}</span></div>
- <div class="grid g2">${accountCard()}${installCard()}<form class="card fgrid" data-form="profile"><h3>Perfil e rotina</h3>${field('Nome',`<input name="name" value="${esc(S.core.profile.name)}">`)}<div class="fgrid two">${field('Início do expediente',`<input type="time" name="start" value="${s.work.start}">`)}${field('Fim do expediente',`<input type="time" name="end" value="${s.work.end}">`)}</div>${field('Limite diário para ações de metas (min)',`<input type="number" name="limit" min="15" step="15" value="${s.work.limit}">`)}${field('Fuso horário',sel('tz',['America/Sao_Paulo','America/Manaus','America/Belem','America/Fortaleza','America/Recife','America/Cuiaba','America/Rio_Branco','America/Noronha'],s.tz))}${field('Tema',sel('theme',[['dark','Escuro (principal)'],['light','Claro']],s.theme))}<button class="btn pri">Salvar</button></form>
+ <div class="grid g2">${accountCard()}${installCard()}<div class="card"><h3>Notificações</h3><p class="muted" style="margin-bottom:12px">Badge vermelho no ícone (como Instagram) e avisos na tela quando houver itens pendentes, hábitos do dia ou compromissos próximos.</p><button class="btn pri" data-act="enableNotify">Ativar notificações e badge</button><small id="notifyStatus" class="muted" style="display:block;margin-top:8px"></small></div><form class="card fgrid" data-form="profile"><h3>Perfil e rotina</h3>${field('Nome',`<input name="name" value="${esc(S.core.profile.name)}">`)}<div class="fgrid two">${field('Início do expediente',`<input type="time" name="start" value="${s.work.start}">`)}${field('Fim do expediente',`<input type="time" name="end" value="${s.work.end}">`)}</div>${field('Limite diário para ações de metas (min)',`<input type="number" name="limit" min="15" step="15" value="${s.work.limit}">`)}${field('Fuso horário',sel('tz',['America/Sao_Paulo','America/Manaus','America/Belem','America/Fortaleza','America/Recife','America/Cuiaba','America/Rio_Branco','America/Noronha'],s.tz))}${field('Tema',sel('theme',[['dark','Escuro (principal)'],['light','Claro']],s.theme))}<button class="btn pri">Salvar</button></form>
  <div class="card"><h3>Módulos</h3><div class="list">${[['fin','Minhas Finanças'],['health','Minha Saúde'],['emo','Equilíbrio Emocional'],['spirit','Propósito e Espiritualidade'],['gam','Gamificação (pontos e níveis)']].map(([k,n])=>`<label class="item" style="cursor:pointer"><input type="checkbox" data-act="toggleMod" data-k="${k}" ${s.modules[k]?'checked':''}><span class="grow">${n}</span></label>`).join('')}</div></div>
  <div class="card"><h3>O que a IA pode ler</h3><small>Somente o necessário é enviado, e só quando você usa o Mentor.</small><div class="list">${Object.entries(AI_SC).map(([k,n])=>`<label class="item" style="cursor:pointer"><input type="checkbox" data-act="toggleAI" data-k="${k}" ${s.ai[k]?'checked':''}><span class="grow">${n}</span>${['fin','journal','emo','health'].includes(k)?'<span class="tag warn">sensível</span>':''}</label>`).join('')}</div></div>
  <div class="card"><h3>Feriados</h3><label class="item"><input type="checkbox" data-act="toggleFac" ${s.holidays.facultativos?'checked':''}><span class="grow">Mostrar Carnaval e Corpus Christi (pontos facultativos)</span></label><div class="list">${(s.holidays.custom||[]).map((c,i)=>`<div class="item"><span class="grow">${c.md.split('-').reverse().join('/')} · ${esc(c.n)}</span><button class="iconbtn" data-act="delHol" data-i="${i}" aria-label="Remover">✕</button></div>`).join('')}</div><button class="btn sm" data-act="addHol">+ Feriado municipal/estadual</button></div>
@@ -575,7 +575,7 @@ V.status=()=>`<div class="head"><div><small>Transparência</small><h1>Status do 
 ['Assinaturas e pagamentos (Stripe)','warn','Demonstração','Preços ilustrativos; nenhuma cobrança'],
 ['PWA instalável (manifesto, service worker, ícones)','err','Indisponível nesta hospedagem','A página roda em moldura que bloqueia service workers; requer deploy próprio (Vercel)'],
 ['Logotipo oficial com símbolo','err','Aguardando arquivo','A imagem do logotipo não foi recebida; usado apenas o nome em tipografia'],
-['Notificações push','err','Requer produção','Avisos aparecem dentro do app'],
+['Notificações push','ok','Ativável no aparelho','Badge vermelho + avisos na tela (ative em Ajustes)'],
 ['Administração, cobranças, LGPD formal','err','Requer produção e revisão jurídica','Não há alegação de conformidade legal']].map(r=>`<tr><td>${r[0]}</td><td><span class="tag ${r[1]}">${r[2]}</span></td><td><small>${r[3]}</small></td></tr>`).join('')}</tbody></table></div>`;
 V.mais=()=>{const g=(t,i)=>{const l=MODS.filter(m=>m[3]===i&&modOn(m));return l.length?`<h3 class="sec" style="margin-bottom:8px;color:var(--text-secondary);font-weight:500">${t}</h3><div class="card list" style="padding:4px 16px">${l.map(([k,n,dd])=>`<a href="#${k}" class="item" style="color:inherit;text-decoration:none"><span style="color:var(--accent)">${ic(k)}</span><span class="grow"><b style="font-weight:600">${n}</b><br><small>${dd}</small></span><span class="muted">›</span></a>`).join('')}</div>`:''};
  return`<div class="head"><h1>Mais</h1></div>${g('Rotina de evolução',0)}${g('Outras áreas da vida',1)}${g('Conta',2)}<p class="sec" style="text-align:center;font-family:Cinzel,serif;color:var(--accent);letter-spacing:.2em;font-size:12px">PROPÓSITO. DISCIPLINA. EVOLUÇÃO.</p>`};
@@ -791,9 +791,85 @@ function render(){
 }
 addEventListener('hashchange',()=>{render._r=null;render()});
 
+/* ===== Notificações e Badge ===== */
+async function enableNotifications() {
+  if (!('Notification' in window)) { toast('Este aparelho não suporta notificações'); return; }
+  try {
+    const p = await Notification.requestPermission();
+    if (p === 'granted') {
+      toast('Notificações ativadas');
+      updateBadgeAndNotify(true);
+    } else {
+      toast('Permissão negada. Ative nas configurações do aparelho.');
+    }
+  } catch(e) { toast('Erro ao pedir permissão'); }
+  render();
+}
+A.enableNotify = enableNotifications;
+
+function updateBadgeAndNotify(forceDaily=false) {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  const d = today();
+  const overdue = T().filter(t => !t.done && t.date && t.date < d).length;
+  const habitsPend = H().filter(h => habitScheduled(h, d) && !habitDone(h, d)).length;
+  let pending = overdue + habitsPend;
+  // Compromissos se aproximando (próximos 45 min)
+  const now = new Date();
+  const soonEv = eventsOn(d).filter(e => {
+    if (!e.start || e.allDay) return false;
+    const [hh, mm] = (e.start||'').split(':').map(Number);
+    if (isNaN(hh)) return false;
+    const ev = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm);
+    const diffMin = (ev - now) / 60000;
+    return diffMin > 0 && diffMin < 45;
+  }).length;
+  const total = pending + soonEv;
+  // Badge vermelho / número
+  if ('setAppBadge' in navigator) {
+    if (total > 0) navigator.setAppBadge(Math.min(total, 99)).catch(()=>{});
+    else navigator.clearAppBadge().catch(()=>{});
+  }
+  // Aviso na tela (não spam)
+  const last = +(localStorage.getItem('plannerLastNotify') || 0);
+  const nowTs = Date.now();
+  if (total > 0 && (nowTs - last > 45*60*1000)) {
+    const body = pending ? `${pending} item(ns) pendente(s) (ações atrasadas ou hábitos de hoje)` : 'Um compromisso está se aproximando';
+    try {
+      const n = new Notification('Planner 2027', {
+        body,
+        icon: 'icons/icon-192.png',
+        badge: 'icons/icon-96.png',
+        tag: 'planner-pending',
+        renotify: true
+      });
+      n.onclick = () => { window.focus(); location.hash = pending ? 'inicio' : 'agenda'; };
+    } catch(e) {}
+    localStorage.setItem('plannerLastNotify', nowTs);
+  }
+  // Lembrete diário
+  const lastDaily = localStorage.getItem('plannerLastDaily');
+  if (forceDaily || lastDaily !== d) {
+    setTimeout(() => {
+      if (Notification.permission === 'granted') {
+        try {
+          new Notification('Bom dia — Planner 2027', {
+            body: 'Revise seus hábitos, metas e o que importa hoje. Propósito. Disciplina. Evolução.',
+            icon: 'icons/icon-192.png',
+            tag: 'planner-daily'
+          });
+        } catch(e) {}
+      }
+    }, 1500);
+    localStorage.setItem('plannerLastDaily', d);
+  }
+}
+
 /* ===== início ===== */
 const loc=lsLoad();if(loc)S=loc;
 render();paintSync();
+setTimeout(()=>updateBadgeAndNotify(), 800);
+addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') updateBadgeAndNotify(); });
+setInterval(()=>updateBadgeAndNotify(), 10*60*1000); // a cada 10 min
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 setTimeout(()=>{const sp=$('#splash');sp.style.opacity='0';setTimeout(()=>sp.remove(),reduce?0:500)},reduce?300:1100);
 connect();
