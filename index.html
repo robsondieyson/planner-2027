@@ -833,7 +833,9 @@ function updateBadgeAndNotify(forceDaily=false) {
   const last = +(localStorage.getItem('plannerLastNotify') || 0);
   const nowTs = Date.now();
   if (total > 0 && (nowTs - last > 45*60*1000)) {
-    const body = pending ? `${pending} item(ns) pendente(s) (ações atrasadas ou hábitos de hoje)` : 'Um compromisso está se aproximando';
+    const body = pending 
+      ? (pending === 1 ? 'Você tem 1 item que pede atenção hoje.' : `Você tem ${pending} itens que pedem atenção hoje.`)
+      : 'Um compromisso se aproxima. Vale olhar a agenda.';
     try {
       const n = new Notification('Planner 2027', {
         body,
@@ -852,8 +854,8 @@ function updateBadgeAndNotify(forceDaily=false) {
     setTimeout(() => {
       if (Notification.permission === 'granted') {
         try {
-          new Notification('Bom dia — Planner 2027', {
-            body: 'Revise seus hábitos, metas e o que importa hoje. Propósito. Disciplina. Evolução.',
+          new Notification('Bom dia', {
+            body: 'Um novo dia começa. Revise o que importa, cuide dos hábitos e avance com propósito.',
             icon: 'icons/icon-192.png',
             tag: 'planner-daily'
           });
