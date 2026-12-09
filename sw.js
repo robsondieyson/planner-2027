@@ -1,4 +1,4 @@
-// Service worker do Planner 2027 — funciona offline e avisa quando há nova versão.
+// Service worker do Planner 2027 — funciona offline, avisos e badge.
 const VERSION = 'planner-2027-v1';
 const SHELL = ['./', 'index.html', 'config.js', 'manifest.webmanifest', 'brand/logo.webp', 'brand/symbol.webp',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png'];
@@ -15,7 +15,7 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.hostname.endsWith('supabase.co') || url.hostname.endsWith('supabase.in')) return; // dados sempre ao vivo
+  if (url.hostname.endsWith('supabase.co') || url.hostname.endsWith('supabase.in')) return;
   if (req.mode === 'navigate') {
     e.respondWith(fetch(req).then(r => { caches.open(VERSION).then(c => c.put('index.html', r.clone())); return r; })
       .catch(() => caches.match('index.html')));
@@ -28,4 +28,37 @@ self.addEventListener('fetch', e => {
     const net = fetch(req).then(r => { if (r.ok || r.type === 'opaque') caches.open(VERSION).then(c => c.put(req, r.clone())); return r; }).catch(() => hit);
     return hit || net;
   }));
+});
+
+// Notificações
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
+      if (cs.length) {
+        const c = cs[0];
+        c.focus();
+        if (e.notification.tag === 'planner-daily') c.navigate && c.navigate('/#inicio');
+        else c.navigate && c.navigate('/#agenda');
+        return;
+      }
+      return clients.openWindow('/#inicio');
+    })
+  );
+});
+
+self.addEventListener('push', e => {
+  // Pronto para push real do servidor no futuro
+  let data = { title: 'Planner 2027', body: 'Você tem novidades no planner.' };
+  if (e.data) {
+    try { data = e.data.json(); } catch (err) { data.body = e.data.text(); }
+  }
+  e.waitUntil(
+    self.registration.showNotification(data.title || 'Planner 2027', {
+      body: data.body || 'Abra o planner para ver.',
+      icon: 'icons/icon-192.png',
+      badge: 'icons/icon-96.png',
+      tag: data.tag || 'planner-push'
+    })
+  );
 });
