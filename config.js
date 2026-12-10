@@ -3,6 +3,6 @@
 // A "anon key" é pública por natureza: a segurança vem das regras (RLS) do banco.
 // NUNCA coloque aqui a "service_role key".
 window.PLANNER_CONFIG = {
-  supabaseUrl: "https://vqwibebmoedpwbzqyrb.supabase.co",
+  supabaseUrl: "https://vqwgibebmoedpwbzqyrb.supabase.co",
   supabaseAnonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZxd2dpYmVibW9lZHB3YnpxeXJiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2NjkxNDAsImV4cCI6MjExMjI0NTE0MH0.ksrTpzQ5ceQ7eV5ius43RYVk4EMNx1d2gofOdgTClH4"
 };
