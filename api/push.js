@@ -86,7 +86,8 @@ function message(slot, s) {
 
 module.exports = async (req, res) => {
   const auth = req.headers.authorization || '';
-  if (!process.env.CRON_SECRET || auth !== `Bearer ${process.env.CRON_SECRET}`) {
+  const key = (req.query && req.query.key) || '';
+  if (!process.env.CRON_SECRET || (auth !== `Bearer ${process.env.CRON_SECRET}` && key !== process.env.CRON_SECRET)) {
     res.status(401).json({ error: 'unauthorized' });
     return;
   }
@@ -95,6 +96,10 @@ module.exports = async (req, res) => {
     const slot = (req.query && req.query.slot) || 'meio';
     const test = req.query && req.query.test === '1';
     const rows = await rpc('planner_push_targets', { p_secret: PUSH_SECRET }) || [];
+    if (req.query && req.query.check === '1') {
+      res.status(200).json({ ok: true, devices: rows.length, withData: rows.filter(r => r.state).length });
+      return;
+    }
     let sent = 0, skipped = 0, removed = 0, failed = 0;
     for (const r of rows) {
       const s = summary(r.state || {}, r.tz || 'America/Sao_Paulo');
