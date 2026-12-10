@@ -242,7 +242,7 @@ const CFG=window.PLANNER_CONFIG||{};const SB_ON=!window.claude&&!!(CFG.supabaseU
 const OWNK='planner2027.owner';
 function lsLoad(){try{const r=localStorage.getItem(LSK);if(r){const o=JSON.parse(r);const b=blank();for(const k of KEYS)b[k]=Object.assign(b[k],o[k]||{});return b}}catch(e){}return null}
 function lsSave(){try{localStorage.setItem(LSK,JSON.stringify(S))}catch(e){}}
-function save(...keys){for(const k of keys){S[k].updatedAt=Date.now();dirty.add(k)}lsSave();if(R){syncState='pend';paintSync();clearTimeout(flushT);flushT=setTimeout(flush,900)}}
+function save(...keys){for(const k of keys){S[k].updatedAt=Date.now();dirty.add(k)}lsSave();clearTimeout(save._b);save._b=setTimeout(()=>{try{updateBadgeAndNotify()}catch(e){}},600);if(R){syncState='pend';paintSync();clearTimeout(flushT);flushT=setTimeout(flush,900)}}
 async function flush(){if(!R||flushing)return;if(!navigator.onLine){syncState='off';paintSync();return}flushing=true;try{for(const k of [...dirty]){dirty.delete(k);try{await R.put(k,JSON.parse(JSON.stringify(S[k])))}catch(e){dirty.add(k);throw e}}syncState=dirty.size?'pend':'cloud'}catch(e){syncState=(e&&e.code==='quota_exceeded')?'quota':'err'}flushing=false;paintSync()}
 function paintSync(){const m={local:['Somente neste aparelho','warn'],cloud:['Sincronizado','ok'],pend:['Sincronizando…','info'],off:['Sem internet — salvo no aparelho','warn'],err:['Falha ao sincronizar — tentar de novo','err'],quota:['Limite de armazenamento','err'],login:['Entre para sincronizar','warn']}[syncState];for(const id of['sync','sync2']){const el=document.getElementById(id);if(el){el.textContent=m[0];el.className='tag '+m[1]}}}
 async function pull(preferRemote){
@@ -276,6 +276,7 @@ async function sbAttach(user){
  let owner=null;try{owner=localStorage.getItem(OWNK)}catch(e){}
  try{await pull(owner!==user.id);try{localStorage.setItem(OWNK,user.id)}catch(e){}}catch(e){syncState=navigator.onLine?'err':'off';paintSync()}
  render._r=route;render();
+ if('Notification' in window&&Notification.permission==='granted')savePushSub(true);
 }
 function loginForm(){
  modal('Entrar para sincronizar',`<p class="muted" style="margin-bottom:12px">Use o mesmo e-mail e senha no celular e no computador para ver os mesmos dados.</p><div class="fgrid">${field('E-mail',`<input type="email" name="email" required autocomplete="email">`)}${field('Senha (mínimo 8 caracteres)',`<input type="password" name="pw" required minlength="8" autocomplete="current-password">`)}${field('Eu quero',sel('acao',[['entrar','Entrar na minha conta'],['criar','Criar minha conta (primeira vez)']],'entrar'))}</div>`,{ok:'Continuar',extra:'<button type="button" class="btn ghost" data-act="sbReset" style="margin-right:auto">Esqueci a senha</button>',cb:f=>{doLogin(f);return 'Aguarde…'}})}
@@ -552,7 +553,7 @@ V.mentoria=()=>{const s=S.core.settings.sharing;return`<div class="head"><div><s
  <div class="card sec"><h3>Histórico de permissões</h3><div class="list">${S.core.settings.audit.slice().reverse().slice(0,30).map(a=>`<div class="item"><small class="num">${new Date(a.t).toLocaleString('pt-BR',{timeZone:tz()})}</small><span class="grow">${esc(a.m)}</span></div>`).join('')||'<p class="empty">Nenhuma alteração registrada.</p>'}</div></div>`};
 V.planos=()=>`<div class="head"><div><small>Valores ilustrativos — modo demonstração</small><h1>Planos</h1></div></div><div class="banner">Nenhuma cobrança é feita aqui. Preços reais dependem de configuração do administrador e da integração com o provedor de pagamento (checkout hospedado e webhooks verificados no servidor).</div><div class="grid g3">${[['Gratuito','R$ 0','Planejamento, ações, metas básicas, hábitos, relatórios essenciais',1],['Premium','R$ XX/mês (ilustrativo)','Análises avançadas, Mentor IA, exportações, automações, integrações'],['Mentor','R$ XX/mês (ilustrativo)','Gestão de mentorados com permissão explícita, sessões, feedback e relatórios']].map(([n,p,f,cur])=>`<div class="card ${cur?'gold':''} stack"><h2>${n}</h2><p class="kpi" style="font-size:22px">${p}</p><p class="muted">${f}</p>${cur?'<span class="tag ok">Plano atual</span>':'<button class="btn" disabled title="Pagamento não configurado">Indisponível na demonstração</button>'}</div>`).join('')}</div><div class="card sec"><h3>Histórico de cobrança</h3><p class="empty">Sem cobranças.</p></div>`;
 V.ajustes=()=>{const s=S.core.settings;return`<div class="head"><div><small>Preferências, privacidade e dados</small><h1>Ajustes</h1></div><span class="tag" id="sync3">${$('#sync').textContent}</span></div>
- <div class="grid g2">${accountCard()}${installCard()}<div class="card"><h3>Notificações</h3><p class="muted" style="margin-bottom:12px">Badge vermelho no ícone (como Instagram) e avisos na tela quando houver itens pendentes, hábitos do dia ou compromissos próximos.</p><button class="btn pri" data-act="enableNotify">Ativar notificações e badge</button><small id="notifyStatus" class="muted" style="display:block;margin-top:8px"></small></div><form class="card fgrid" data-form="profile"><h3>Perfil e rotina</h3>${field('Nome',`<input name="name" value="${esc(S.core.profile.name)}">`)}<div class="fgrid two">${field('Início do expediente',`<input type="time" name="start" value="${s.work.start}">`)}${field('Fim do expediente',`<input type="time" name="end" value="${s.work.end}">`)}</div>${field('Limite diário para ações de metas (min)',`<input type="number" name="limit" min="15" step="15" value="${s.work.limit}">`)}${field('Fuso horário',sel('tz',['America/Sao_Paulo','America/Manaus','America/Belem','America/Fortaleza','America/Recife','America/Cuiaba','America/Rio_Branco','America/Noronha'],s.tz))}${field('Tema',sel('theme',[['dark','Escuro (principal)'],['light','Claro']],s.theme))}<button class="btn pri">Salvar</button></form>
+ <div class="grid g2">${accountCard()}${installCard()}<div class="card"><h3>Notificações</h3><p class="muted" style="margin-bottom:12px">Badge vermelho no ícone (como Instagram) e avisos na tela quando houver itens pendentes, hábitos do dia ou compromissos próximos.</p><button class="btn pri" data-act="enableNotify">Ativar notificações e badge</button><small id="notifyStatus" class="muted" style="display:block;margin-top:8px">${notifyStatusText()}</small></div><form class="card fgrid" data-form="profile"><h3>Perfil e rotina</h3>${field('Nome',`<input name="name" value="${esc(S.core.profile.name)}">`)}<div class="fgrid two">${field('Início do expediente',`<input type="time" name="start" value="${s.work.start}">`)}${field('Fim do expediente',`<input type="time" name="end" value="${s.work.end}">`)}</div>${field('Limite diário para ações de metas (min)',`<input type="number" name="limit" min="15" step="15" value="${s.work.limit}">`)}${field('Fuso horário',sel('tz',['America/Sao_Paulo','America/Manaus','America/Belem','America/Fortaleza','America/Recife','America/Cuiaba','America/Rio_Branco','America/Noronha'],s.tz))}${field('Tema',sel('theme',[['dark','Escuro (principal)'],['light','Claro']],s.theme))}<button class="btn pri">Salvar</button></form>
  <div class="card"><h3>Módulos</h3><div class="list">${[['fin','Minhas Finanças'],['health','Minha Saúde'],['emo','Equilíbrio Emocional'],['spirit','Propósito e Espiritualidade'],['gam','Gamificação (pontos e níveis)']].map(([k,n])=>`<label class="item" style="cursor:pointer"><input type="checkbox" data-act="toggleMod" data-k="${k}" ${s.modules[k]?'checked':''}><span class="grow">${n}</span></label>`).join('')}</div></div>
  <div class="card"><h3>O que a IA pode ler</h3><small>Somente o necessário é enviado, e só quando você usa o Mentor.</small><div class="list">${Object.entries(AI_SC).map(([k,n])=>`<label class="item" style="cursor:pointer"><input type="checkbox" data-act="toggleAI" data-k="${k}" ${s.ai[k]?'checked':''}><span class="grow">${n}</span>${['fin','journal','emo','health'].includes(k)?'<span class="tag warn">sensível</span>':''}</label>`).join('')}</div></div>
  <div class="card"><h3>Feriados</h3><label class="item"><input type="checkbox" data-act="toggleFac" ${s.holidays.facultativos?'checked':''}><span class="grow">Mostrar Carnaval e Corpus Christi (pontos facultativos)</span></label><div class="list">${(s.holidays.custom||[]).map((c,i)=>`<div class="item"><span class="grow">${c.md.split('-').reverse().join('/')} · ${esc(c.n)}</span><button class="iconbtn" data-act="delHol" data-i="${i}" aria-label="Remover">✕</button></div>`).join('')}</div><button class="btn sm" data-act="addHol">+ Feriado municipal/estadual</button></div>
@@ -791,28 +792,67 @@ function render(){
 }
 addEventListener('hashchange',()=>{render._r=null;render()});
 
-/* ===== Notificações e Badge ===== */
+/* ===== Notificações, badge e push ===== */
+const IS_IOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const IS_STANDALONE=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+function notifySupport(){
+  if(IS_IOS&&!IS_STANDALONE)return'ios-browser';
+  if(!('Notification' in window)||!('serviceWorker' in navigator))return'none';
+  return'ok';
+}
+async function showNote(title,opts){
+  try{const reg=await navigator.serviceWorker.ready;await reg.showNotification(title,opts);return}catch(e){}
+  try{new Notification(title,opts)}catch(e){}
+}
+const b64u=s=>{const p='='.repeat((4-s.length%4)%4);const r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0))};
+async function savePushSub(quiet){
+  if(!CFG.vapidPublicKey||!('PushManager' in window))return'nopush';
+  if(!sb||!sbUser)return'nologin';
+  try{
+    const reg=await navigator.serviceWorker.ready;
+    let sub=await reg.pushManager.getSubscription();
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(CFG.vapidPublicKey)});
+    const j=sub.toJSON();
+    const{error}=await sb.from('push_subscriptions').upsert({endpoint:j.endpoint,user_id:sbUser.id,sub:j,tz:tz()},{onConflict:'endpoint'});
+    if(error)throw error;
+    return'ok';
+  }catch(e){if(!quiet)console.warn('push',e);return'err'}
+}
+function notifyStatusText(){
+  const sup=notifySupport();
+  if(sup==='ios-browser')return'No iPhone, os avisos só funcionam no app instalado: no Safari toque em <b>Compartilhar</b> → <b>Adicionar à Tela de Início</b> e abra o planner pelo ícone.';
+  if(sup==='none')return'Este navegador não oferece notificações.';
+  const p=Notification.permission;
+  return p==='granted'?(sbUser?'✓ Ativadas: avisos no celular mesmo com o app fechado (manhã, meio-dia, fim da tarde e noite) e número vermelho no ícone.':'✓ Ativadas neste aparelho. Entre na sua conta para receber avisos também com o app fechado.'):p==='denied'?'Bloqueadas. Ative em Ajustes do iPhone → Notificações → Planner 2027.':'Ainda não ativadas.';
+}
+function paintNotifyStatus(){const el=document.getElementById('notifyStatus');if(el)el.innerHTML=notifyStatusText()}
 async function enableNotifications() {
-  if (!('Notification' in window)) { toast('Este aparelho não suporta notificações'); return; }
+  const sup=notifySupport();
+  if(sup==='ios-browser'){modal('Instale o planner primeiro','<p>No iPhone, a Apple só libera notificações e o número vermelho no ícone para apps instalados na tela de início.</p><p style="margin-top:10px">1. Toque em <b>Compartilhar</b> (quadrado com seta) no Safari.<br>2. Toque em <b>Adicionar à Tela de Início</b>.<br>3. Abra o planner pelo ícone novo e toque de novo em <b>Ativar notificações</b>.</p>');return}
+  if(sup==='none'){toast('Este navegador não oferece notificações');return}
   try {
     const p = await Notification.requestPermission();
     if (p === 'granted') {
-      toast('Notificações ativadas');
-      updateBadgeAndNotify(true);
+      const r=await savePushSub();
+      toast(r==='ok'?'Notificações ativadas':r==='nologin'?'Ativadas. Entre na conta para receber com o app fechado':'Notificações ativadas neste aparelho');
+      showNote('Planner 2027',{body:'Pronto! Você vai receber seus lembretes por aqui.',icon:'icons/icon-192.png',badge:'icons/icon-96.png',tag:'planner-ok'});
+      updateBadgeAndNotify();
     } else {
-      toast('Permissão negada. Ative nas configurações do aparelho.');
+      toast('Permissão negada. Ative em Ajustes do iPhone → Notificações.');
     }
   } catch(e) { toast('Erro ao pedir permissão'); }
   render();
 }
 A.enableNotify = enableNotifications;
 
-function updateBadgeAndNotify(forceDaily=false) {
-  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+function updateBadgeAndNotify() {
+  paintNotifyStatus();
+  if (notifySupport()!=='ok' || Notification.permission !== 'granted') return;
   const d = today();
   const overdue = T().filter(t => !t.done && t.date && t.date < d).length;
+  const tasksToday = T().filter(t => !t.done && t.date === d).length;
   const habitsPend = H().filter(h => habitScheduled(h, d) && !habitDone(h, d)).length;
-  let pending = overdue + habitsPend;
+  const pending = overdue + tasksToday + habitsPend;
   // Compromissos se aproximando (próximos 45 min)
   const now = new Date();
   const soonEv = eventsOn(d).filter(e => {
@@ -822,47 +862,18 @@ function updateBadgeAndNotify(forceDaily=false) {
     const ev = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm);
     const diffMin = (ev - now) / 60000;
     return diffMin > 0 && diffMin < 45;
-  }).length;
-  const total = pending + soonEv;
-  // Badge vermelho / número
+  });
+  // Badge vermelho com o número de pendências
   if ('setAppBadge' in navigator) {
-    if (total > 0) navigator.setAppBadge(Math.min(total, 99)).catch(()=>{});
+    if (pending > 0) navigator.setAppBadge(Math.min(pending, 99)).catch(()=>{});
     else navigator.clearAppBadge().catch(()=>{});
   }
-  // Aviso na tela (não spam)
-  const last = +(localStorage.getItem('plannerLastNotify') || 0);
-  const nowTs = Date.now();
-  if (total > 0 && (nowTs - last > 45*60*1000)) {
-    const body = pending 
-      ? (pending === 1 ? 'Você tem 1 item que pede atenção hoje.' : `Você tem ${pending} itens que pedem atenção hoje.`)
-      : 'Um compromisso se aproxima. Vale olhar a agenda.';
-    try {
-      const n = new Notification('Planner 2027', {
-        body,
-        icon: 'icons/icon-192.png',
-        badge: 'icons/icon-96.png',
-        tag: 'planner-pending',
-        renotify: true
-      });
-      n.onclick = () => { window.focus(); location.hash = pending ? 'inicio' : 'agenda'; };
-    } catch(e) {}
-    localStorage.setItem('plannerLastNotify', nowTs);
-  }
-  // Lembrete diário
-  const lastDaily = localStorage.getItem('plannerLastDaily');
-  if (forceDaily || lastDaily !== d) {
-    setTimeout(() => {
-      if (Notification.permission === 'granted') {
-        try {
-          new Notification('Bom dia', {
-            body: 'Um novo dia começa. Revise o que importa, cuide dos hábitos e avance com propósito.',
-            icon: 'icons/icon-192.png',
-            tag: 'planner-daily'
-          });
-        } catch(e) {}
-      }
-    }, 1500);
-    localStorage.setItem('plannerLastDaily', d);
+  // Compromisso chegando (uma vez por compromisso)
+  for (const e of soonEv) {
+    const k = 'plannerEv:' + d + ':' + e.id;
+    if (localStorage.getItem(k)) continue;
+    localStorage.setItem(k, '1');
+    showNote('Compromisso em breve', { body: `${e.start} · ${e.title||'Compromisso'}`, icon: 'icons/icon-192.png', badge: 'icons/icon-96.png', tag: 'planner-ev-' + e.id, data: { url: '/#agenda' } });
   }
 }
 

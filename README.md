@@ -15,7 +15,10 @@ manifest.webmanifest   dados do app instalável
 brand/                 logotipo oficial e símbolo dourado
 icons/                 ícones do app (32 a 512 px, maskable, Apple)
 supabase/schema.sql    tabela e regras de segurança (RLS) do banco
-netlify.toml           configuração de hospedagem no Netlify
+vercel.json            hospedagem na Vercel e horários dos lembretes
+api/push.js            envio dos lembretes push
+supabase/push.sql      tabela dos aparelhos para os lembretes
+netlify.toml           configuração antiga do Netlify (sem uso)
 ```
 
 ## Colocar no ar (uma vez)
@@ -51,7 +54,7 @@ https://claude.ai/artifact/Khs6PMVDbTjwCQXeSYdbLe — dentro do Claude, sincroni
 |---|---|
 | Mentor de IA | Só na versão do Claude (no app instalado precisa de uma função de servidor com chave de IA) |
 | Google Agenda, pagamentos, contas de mentor | Não implementados; use exportar/importar .ics |
-| Notificações push | Local: badge vermelho no ícone + avisos na tela (ative em Ajustes). Push real do servidor requer produção. |
+| Notificações push | Lembretes com o app fechado (07h, 12h, 18h e 21h30) enviados por `api/push.js` na Vercel + número vermelho no ícone. No iPhone, só no app instalado na Tela de Início. Requer rodar `supabase/push.sql` uma vez. |
 | LGPD | Sem alegação de conformidade; revisão jurídica antes de uso comercial |
 
 © Dr. Robson Dieyson. Logotipo e marca de uso exclusivo.

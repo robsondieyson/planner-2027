@@ -1,5 +1,5 @@
 // Service worker do Planner 2027 — funciona offline, avisos e badge.
-const VERSION = 'planner-2027-v1';
+const VERSION = 'planner-2027-v2';
 const SHELL = ['./', 'index.html', 'config.js', 'manifest.webmanifest', 'brand/logo.webp', 'brand/symbol.webp',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png'];
 
@@ -33,32 +33,30 @@ self.addEventListener('fetch', e => {
 // Notificações
 self.addEventListener('notificationclick', e => {
   e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || '/#inicio';
   e.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
-      if (cs.length) {
-        const c = cs[0];
-        c.focus();
-        if (e.notification.tag === 'planner-daily') c.navigate && c.navigate('/#inicio');
-        else c.navigate && c.navigate('/#agenda');
-        return;
-      }
-      return clients.openWindow('/#inicio');
+      if (cs.length) { const c = cs[0]; c.focus(); if (c.navigate) c.navigate(url); return; }
+      return clients.openWindow(url);
     })
   );
 });
 
+// Lembretes enviados pelo servidor (com o app fechado)
 self.addEventListener('push', e => {
-  // Pronto para push real do servidor no futuro
-  let data = { title: 'Planner 2027', body: 'Você tem novidades no planner.' };
-  if (e.data) {
-    try { data = e.data.json(); } catch (err) { data.body = e.data.text(); }
-  }
-  e.waitUntil(
+  let data = { title: 'Planner 2027', body: 'Você tem itens no planner.' };
+  if (e.data) { try { data = e.data.json(); } catch (err) { data.body = e.data.text(); } }
+  const jobs = [
     self.registration.showNotification(data.title || 'Planner 2027', {
       body: data.body || 'Abra o planner para ver.',
       icon: 'icons/icon-192.png',
       badge: 'icons/icon-96.png',
-      tag: data.tag || 'planner-push'
+      tag: data.tag || 'planner-push',
+      data: { url: data.url || '/#inicio' }
     })
-  );
+  ];
+  if (typeof data.badge === 'number' && self.navigator && 'setAppBadge' in self.navigator) {
+    jobs.push(data.badge > 0 ? self.navigator.setAppBadge(Math.min(data.badge, 99)).catch(() => {}) : self.navigator.clearAppBadge().catch(() => {}));
+  }
+  e.waitUntil(Promise.all(jobs));
 });

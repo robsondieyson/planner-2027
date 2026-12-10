@@ -1,0 +1,8 @@
+{
+  "name": "planner-2027",
+  "private": true,
+  "description": "Planner 2027 — Dr. Robson Dieyson",
+  "dependencies": {
+    "web-push": "^3.6.7"
+  }
+}
