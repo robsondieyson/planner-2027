@@ -44,13 +44,14 @@ const habitDone = (h, d) => ((h.log || {})[d] || 0) >= (h.kind === 'quant' ? (h.
 
 function summary(state, tz) {
   const d = todayIn(tz);
-  const T = list(state.tasks), E = list(state.events), H = list(state.habits);
+  const T = list(state.tasks), E = list(state.events), H = list(state.habits), P = list(state.pend);
   const overdue = T.filter(t => !t.done && t.date && t.date < d).length;
   const tasksToday = T.filter(t => !t.done && t.date === d).length;
   const habits = H.filter(h => !h.archived && habitScheduled(h, d) && !habitDone(h, d)).length;
   const events = eventsOn(E, d).length;
+  const pend = P.filter(p => !p.done && p.due && p.due <= d).length;
   const name = ((state.core && state.core.profile && state.core.profile.name) || '').trim().split(/\s+/)[0] || '';
-  return { overdue, tasksToday, habits, events, name, badge: overdue + tasksToday + habits };
+  return { overdue, tasksToday, habits, events, pend, name, badge: overdue + tasksToday + habits + pend };
 }
 
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
@@ -61,12 +62,14 @@ function message(slot, s) {
   if (s.tasksToday) pend.push(plural(s.tasksToday, 'tarefa', 'tarefas'));
   if (s.habits) pend.push(plural(s.habits, 'hábito', 'hábitos'));
   if (s.overdue) pend.push(plural(s.overdue, 'item atrasado', 'itens atrasados'));
+  if (s.pend) pend.push(plural(s.pend, 'pendência', 'pendências'));
   const hi = s.name ? `, ${s.name}` : '';
   if (slot === 'manha') {
     const hoje = [];
     if (s.events) hoje.push(plural(s.events, 'compromisso', 'compromissos'));
     if (s.tasksToday) hoje.push(plural(s.tasksToday, 'tarefa', 'tarefas'));
     if (s.habits) hoje.push(plural(s.habits, 'hábito', 'hábitos'));
+    if (s.pend) hoje.push(plural(s.pend, 'pendência', 'pendências'));
     let body = hoje.length ? `Hoje: ${joinPt(hoje)}. Comece pelo que mais importa.` : 'Seu dia está livre no planner. Defina as 3 prioridades de hoje.';
     if (s.overdue) body += ` Há ${plural(s.overdue, 'item atrasado', 'itens atrasados')}.`;
     return { title: `Bom dia${hi}`, body, tag: 'planner-manha', url: '/#inicio' };

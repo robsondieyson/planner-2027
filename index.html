@@ -40,9 +40,15 @@ header.top{position:fixed;inset:0 0 auto 0;z-index:20;display:flex;align-items:c
 .wm{display:flex;flex-direction:column;line-height:1.1}
 .wm b{font-family:Cinzel,serif;font-weight:600;font-size:15px;letter-spacing:.08em;color:var(--accent)}
 .wm span{font-size:11px;letter-spacing:.06em;color:var(--text-secondary)}
-nav.bottom{position:fixed;inset:auto 0 0 0;z-index:20;display:grid;grid-template-columns:repeat(5,1fr);background:var(--surface);border-top:1px solid var(--border);padding-bottom:env(safe-area-inset-bottom)}
+nav.bottom{position:fixed;inset:auto 0 0 0;z-index:20;display:grid;grid-template-columns:repeat(6,1fr);background:var(--surface);border-top:1px solid var(--border);padding-bottom:env(safe-area-inset-bottom)}
 nav.bottom a,aside.side a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 2px;color:var(--text-secondary);text-decoration:none;font-size:12px;min-height:56px;justify-content:center}
 nav.bottom a.on,aside.side a.on{color:var(--accent)}
+nav.bottom a{font-size:11px;padding-inline:0}nav.bottom a span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.backbtn{width:38px;height:38px;color:var(--accent);margin-left:-8px}.backbtn[hidden]{display:none}
+.btn.deskback{display:none}
+.pdot{width:10px;height:10px;border-radius:50%;flex:none}
+.pcat{display:flex;align-items:center;gap:8px}
+.pquick{display:flex;gap:8px;margin-bottom:14px}.pquick input{flex:1}
 .ico{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .fab{position:fixed;right:16px;bottom:calc(env(safe-area-inset-bottom) + 72px);z-index:21;width:52px;height:52px;border-radius:50%;border:1px solid var(--accent);background:var(--brand-black);color:var(--brand-gold);display:grid;place-items:center;cursor:pointer;box-shadow:0 6px 20px #0008}
 @media(min-width:900px){
@@ -51,6 +57,7 @@ nav.bottom a.on,aside.side a.on{color:var(--accent)}
  aside.side a{flex-direction:row;justify-content:flex-start;gap:12px;font-size:15px;min-height:44px;padding:8px 12px;border-radius:10px}
  aside.side a.on{background:var(--surface-elevated)}
  header.top,nav.bottom{display:none}
+ .btn.deskback{display:inline-flex;margin-bottom:14px}
  main{padding:36px 40px 60px}
  .fab{bottom:28px;right:28px}
 }
@@ -198,7 +205,7 @@ body > div:last-child[style], body > a:last-child {
 <div class="app">
  <aside class="side" id="side"></aside>
  <div>
-  <header class="top"><a href="#inicio" class="wm" style="text-decoration:none;flex-direction:row;align-items:center;gap:10px"><img src="brand/symbol.webp" alt="" width="34" height="30"><span style="display:flex;flex-direction:column"><b>PLANNER 2027</b><span>Dr. Robson Dieyson</span></span></a><span id="sync" class="tag" role="status" hidden></span></header>
+  <header class="top"><div style="display:flex;align-items:center;gap:2px"><button type="button" id="backBtn" class="iconbtn backbtn" data-act="goBack" aria-label="Voltar para a tela anterior" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="stroke-width:2.2"><path d="M15 18l-6-6 6-6"/></svg></button><a href="#inicio" data-act="goHome" aria-label="Ir para o início" class="wm" style="text-decoration:none;flex-direction:row;align-items:center;gap:10px"><img src="brand/symbol.webp" alt="" width="34" height="30"><span style="display:flex;flex-direction:column"><b>PLANNER 2027</b><span>Dr. Robson Dieyson</span></span></a></div><span id="sync" class="tag" role="status" hidden></span></header>
   <main id="main" tabindex="-1"></main>
  </div>
 </div>
@@ -224,16 +231,16 @@ const brl=c=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).fo
 const nf=(v,d=0)=>new Intl.NumberFormat('pt-BR',{maximumFractionDigits:d}).format(v);
 const pct=v=>v==null?'—':nf(v)+'%';
 const toCents=s=>{s=String(s).trim().replace(/[R$\s]/g,'');if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');const n=Number(s);return isFinite(n)?Math.round(n*100):NaN};
-const ICON={inicio:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',agenda:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',metas:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',evolucao:'<path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/>',mais:'<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',habitos:'<path d="M5 12l4 4L19 6"/>',roda:'<circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4"/>',diario:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',financas:'<path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',saude:'<path d="M20.8 8.6a5 5 0 0 0-8.8-3.2 5 5 0 0 0-8.8 3.2c0 5.4 8.8 11 8.8 11s8.8-5.6 8.8-11z"/>',equilibrio:'<circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/>',proposito:'<path d="M12 2l3 7h7l-5.5 4.5L18.5 21 12 16.5 5.5 21l2-7.5L2 9h7z"/>',revisao:'<path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/>',mentor:'<path d="M12 3l2.2 5.6L20 9.3l-4.4 3.8 1.4 5.9L12 16l-5 3 1.4-5.9L4 9.3l5.8-.7z"/>',jornada:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',mentoria:'<circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0M16 4a3 3 0 0 1 0 6M21 20a6 6 0 0 0-4-5.6"/>',planos:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/>',ajustes:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 9 4.6V4a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',sonhos:'<rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="5" rx="1"/><rect x="13" y="10" width="8" height="11" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/>',status:'<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>'};
+const ICON={inicio:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',agenda:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',metas:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',evolucao:'<path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/>',mais:'<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',habitos:'<path d="M5 12l4 4L19 6"/>',roda:'<circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4"/>',diario:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',financas:'<path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',saude:'<path d="M20.8 8.6a5 5 0 0 0-8.8-3.2 5 5 0 0 0-8.8 3.2c0 5.4 8.8 11 8.8 11s8.8-5.6 8.8-11z"/>',equilibrio:'<circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/>',proposito:'<path d="M12 2l3 7h7l-5.5 4.5L18.5 21 12 16.5 5.5 21l2-7.5L2 9h7z"/>',revisao:'<path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/>',mentor:'<path d="M12 3l2.2 5.6L20 9.3l-4.4 3.8 1.4 5.9L12 16l-5 3 1.4-5.9L4 9.3l5.8-.7z"/>',jornada:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',mentoria:'<circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0M16 4a3 3 0 0 1 0 6M21 20a6 6 0 0 0-4-5.6"/>',planos:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/>',ajustes:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 9 4.6V4a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',sonhos:'<rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="5" rx="1"/><rect x="13" y="10" width="8" height="11" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/>',pendencias:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/>',status:'<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>'};
 const ic=n=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]||''}</svg>`;
 
 /* ===== estado e persistência ===== */
-const KEYS=['core','tasks','events','objectives','habits','wheel','journal','fin','reviews','chat','life'];
+const KEYS=['core','tasks','events','objectives','habits','wheel','journal','fin','reviews','chat','life','pend'];
 const AREAS=['Saúde física','Equilíbrio emocional','Relacionamentos','Família','Desenvolvimento intelectual','Carreira','Finanças','Espiritualidade e propósito','Lazer','Qualidade de vida','Contribuição social','Crescimento pessoal'];
 const WIDGETS=[['exec','Execução do dia'],['prio','Prioridades de hoje'],['overdue','Ações atrasadas'],['agenda','Próximos compromissos'],['habits','Hábitos de hoje'],['goals','Progresso das metas'],['week','Desempenho da semana'],['balance','Equilíbrio de vida'],['finance','Resumo financeiro'],['achv','Conquistas recentes']];
 const blank=()=>({
  core:{profile:{name:'',onboarded:false,createdAt:null},demo:false,settings:{tz:'America/Sao_Paulo',theme:'dark',modules:{fin:true,health:true,emo:true,spirit:true,gam:true},widgets:WIDGETS.map(w=>({k:w[0],on:true})),work:{start:'08:00',end:'18:00',limit:120,weekends:false,rest:[6]},holidays:{facultativos:true,custom:[]},ai:{goals:true,tasks:true,habits:true,wheel:false,fin:false,journal:false,emo:false,health:false},sharing:{goals:false,tasks:false,habits:false,wheel:false,reviews:false},audit:[]}},
- tasks:{list:[]},events:{list:[]},objectives:{list:[]},habits:{list:[]},wheel:{areas:AREAS.slice(),list:[]},journal:{list:[]},fin:{list:[],budgets:{},assets:[],liabilities:[]},reviews:{list:[]},chat:{list:[]},life:{dreams:[],vision:{y1:'',y3:'',y5:'',y10:'',mission:'',values:''},emo:[],health:[],spirit:[],healthTargets:{sleep:7.5,water:2000,activity:30}}
+ tasks:{list:[]},pend:{list:[]},events:{list:[]},objectives:{list:[]},habits:{list:[]},wheel:{areas:AREAS.slice(),list:[]},journal:{list:[]},fin:{list:[],budgets:{},assets:[],liabilities:[]},reviews:{list:[]},chat:{list:[]},life:{dreams:[],vision:{y1:'',y3:'',y5:'',y10:'',mission:'',values:''},emo:[],health:[],spirit:[],healthTargets:{sleep:7.5,water:2000,activity:30}}
 });
 let S=blank();
 const LSK='planner2027.v1';
@@ -346,7 +353,7 @@ function badges(){const td=T().filter(t=>t.done).length,b=[];
  add(O().some(o=>objTasks(o).length>=25),'Plano completo','Uma meta com 25 ou mais ações');add(O().some(o=>(o.cycles||[]).length>=2),'Ajuste de rota','Abriu um novo ciclo PDCA');add(O().some(o=>o.status==='Concluída'),'Conquista','Concluiu uma meta');return b}
 
 /* ===== interface base ===== */
-const NAV=[['inicio','Hoje'],['agenda','Agenda'],['metas','Metas'],['habitos','Hábitos'],['mais','Mais']];
+const NAV=[['inicio','Hoje'],['agenda','Agenda'],['pendencias','Pendências'],['metas','Metas'],['habitos','Hábitos'],['mais','Mais']];
 const MODS=[['revisao','Revisões','Feche o dia, a semana e o mês',0],['roda','Roda da Vida','Como está cada área da sua vida',0],['evolucao','Relatórios','Sua evolução em números',0],['diario','Meu Diário','Gratidão, aprendizados, reflexões',0],['mentor','Mentor Estratégico (IA)','Tire dúvidas e planeje com IA',0],
 ['sonhos','Sonhos e visão de futuro','Missão, valores e sonhos',1],['financas','Minhas Finanças','Receitas, despesas, orçamento',1,'fin'],['saude','Minha Saúde','Sono, água, atividade',1,'health'],['equilibrio','Equilíbrio Emocional','Check-in de como você está',1,'emo'],['proposito','Propósito e Espiritualidade','Práticas que dão sentido',1,'spirit'],['jornada','Minha Jornada','Pontos, níveis e conquistas',1,'gam'],['mentoria','Mentorias','O que compartilhar com seu mentor',1],
 ['ajustes','Ajustes','Preferências, privacidade e dados',2],['planos','Planos','Gratuito, Premium, Mentor',2],['status','Status do produto','O que funciona e o que falta',2]];
@@ -354,7 +361,7 @@ const modOn=m=>!m[4]||S.core.settings.modules[m[4]];
 let route='inicio',param='',ui={cal:'mes',sel:null,month:null,year:null,search:'',evo:'30',fin:null,jsec:'',jq:'',rev:'semanal',goalFilter:'Todas'};
 function nav(){
  $('#bnav').innerHTML=NAV.map(([k,n])=>`<a href="#${k}" class="${navOn(k)?'on':''}" ${navOn(k)?'aria-current="page"':''}>${ic(k)}<span>${n}</span></a>`).join('');
- $('#side').innerHTML=`<div class="brand"><img src="brand/logo.webp" alt="Dr. Robson Dieyson — Saúde • Propósito • Vida Plena" style="width:100%;height:auto;display:block"><i>PLANNER 2027</i></div>`+NAV.slice(0,4).map(([k,n])=>`<a href="#${k}" class="${navOn(k)?'on':''}">${ic(k)}<span>${n}</span></a>`).join('')+`<div class="grp">Mais</div>`+MODS.filter(m=>m[3]===0).map(([k,n])=>`<a href="#${k}" class="${route===k?'on':''}">${ic(k)}<span>${n}</span></a>`).join('')+`<a href="#mais" class="${route==='mais'?'on':''}">${ic('mais')}<span>Todas as ferramentas</span></a><div style="margin-top:auto;padding:14px 12px"><span id="sync2" class="tag"></span></div>`;
+ $('#side').innerHTML=`<a href="#inicio" data-act="goHome" class="brand" style="display:block;text-decoration:none;color:inherit" aria-label="Ir para o início"><img src="brand/logo.webp" alt="Dr. Robson Dieyson — Saúde • Propósito • Vida Plena" style="width:100%;height:auto;display:block"><i>PLANNER 2027</i></a>`+NAV.filter(n=>n[0]!=='mais').map(([k,n])=>`<a href="#${k}" class="${navOn(k)?'on':''}">${ic(k)}<span>${n}</span></a>`).join('')+`<div class="grp">Mais</div>`+MODS.filter(m=>m[3]===0).map(([k,n])=>`<a href="#${k}" class="${route===k?'on':''}">${ic(k)}<span>${n}</span></a>`).join('')+`<a href="#mais" class="${route==='mais'?'on':''}">${ic('mais')}<span>Todas as ferramentas</span></a><div style="margin-top:auto;padding:14px 12px"><span id="sync2" class="tag"></span></div>`;
  paintSync();
 }
 const navOn=k=>k===route||(k==='mais'&&MODS.some(m=>m[0]===route&&m[3]))||(k==='metas'&&route==='meta');
@@ -394,7 +401,7 @@ V.inicio=()=>{const d=today(),h=nowHour(),name=S.core.profile.name||'';const gre
  return`${demoBanner()}<div class="head"><div><small>${esc(longDate(d))}</small><h1>${greet}${name?', '+esc(name.split(' ')[0]):''}</h1></div><button class="btn pri" data-act="quickAdd">+ Adicionar</button></div>
  <div class="card gold"><div class="hero">${ring(ex.pct,'do dia feito')}<div class="stack"><p style="font-size:18px">${ex.total?(ex.done===ex.total?'Tudo feito hoje. Parabéns!':`Faltam <b>${ex.total-ex.done}</b> de ${ex.total} ações de hoje.`):'Nenhuma ação para hoje ainda.'}</p><p style="font-family:Cinzel,serif;color:var(--brand-champagne)">${esc(motiv)}</p></div></div></div>
  <div class="grid g2 sec"><div class="card"><div class="row between"><h3>Para hoje</h3><a class="btn sm ghost" href="#agenda">Agenda</a></div>${hol.map(x=>`<p style="margin-top:8px"><span class="tag warn">${esc(x.n)}</span></p>`).join('')}<div class="list">${ev.map(e=>eventRow(e)).join('')}${ts.map(t=>taskRow(t,{date:false})).join('')}${!ev.length&&!ts.length?'<p class="empty">Dia livre. Toque em “+ Adicionar” para planejar.</p>':''}</div>${od.length?`<details style="margin-top:8px"><summary style="cursor:pointer;color:var(--error)">${od.length} ${od.length>1?'ações atrasadas':'ação atrasada'}</summary><div class="list">${od.slice(0,8).map(t=>taskRow(t)).join('')}</div><button class="btn sm" style="margin-top:8px" data-act="rescheduleOverdue">Reorganizar atrasadas</button></details>`:''}</div>
- <div class="stack"><div class="card"><div class="row between"><h3>Hábitos de hoje</h3><a class="btn sm ghost" href="#habitos">Ver todos</a></div><div class="list">${hs.length?hs.map(habitRow).join(''):'<p class="empty">Nenhum hábito para hoje.</p>'}</div></div>
+ <div class="stack">${pendHome()}<div class="card"><div class="row between"><h3>Hábitos de hoje</h3><a class="btn sm ghost" href="#habitos">Ver todos</a></div><div class="list">${hs.length?hs.map(habitRow).join(''):'<p class="empty">Nenhum hábito para hoje.</p>'}</div></div>
  <div class="card"><div class="row between"><h3>Minhas metas</h3><a class="btn sm ghost" href="#metas">Ver todas</a></div>${os.length?os.map(o=>{const p=objProgress(o);return`<a href="#meta-${o.id}" style="display:block;color:inherit;text-decoration:none;padding:10px 0"><div class="row between"><span>${esc(o.title)}</span><span class="num">${pct(p)}</span></div>${pbar(p)}</a>`}).join(''):'<p class="empty">Crie sua primeira meta.</p>'}</div></div></div>`};
 const demoBanner=()=>S.core.demo?`<div class="banner row between"><span>Exemplo com dados fictícios.</span><button class="btn sm" data-act="clearDemo">Começar com meus dados</button></div>`:'';
 function habitRow(h){const d=today(),v=habitVal(h,d),done=habitDone(h,d);
@@ -779,6 +786,51 @@ document.addEventListener('submit',e=>{const f=e.target.dataset.form;if(!f)retur
  if(f==='profile'){S.core.profile.name=d.name.trim();Object.assign(S.core.settings.work,{start:d.start,end:d.end,limit:Math.max(15,+d.limit||120)});S.core.settings.tz=d.tz;S.core.settings.theme=d.theme;save('core');render();toast('Ajustes salvos')}
  if(f==='chat'){const q=d.q;e.target.reset();sendChat(q)}});
 
+/* ===== pendências ===== */
+const PCAT=[['Consultório','#729BC7'],['Cirurgias/Hospitais','#C6A15B'],['Financeiro','#4CAF80'],['Família','#D98BA8'],['Projetos/Livros','#A88BD9'],['Pessoal','#D4A54A'],['Outros','#A3A3A3']];
+const pcol=c=>(PCAT.find(x=>x[0]===c)||PCAT[PCAT.length-1])[1];
+const PPRIO={1:['Urgente','err'],2:['Importante','warn'],3:['Quando der','']};
+const PL=()=>S.pend.list;
+const pendOpen=()=>PL().filter(p=>!p.done);
+const pendSort=(a,b)=>{const d=today(),ka=a.due&&a.due<=d?0:1,kb=b.due&&b.due<=d?0:1;return ka-kb||a.prio-b.prio||(a.due||'9999').localeCompare(b.due||'9999')||(a.created||0)-(b.created||0)};
+const pendDueCount=()=>{const d=today();return pendOpen().filter(p=>p.due&&p.due<=d).length};
+// Concluída some da lista no dia seguinte
+function cleanPend(){const d=today(),l=PL(),k=l.filter(p=>!(p.done&&p.doneAt&&p.doneAt<d));if(k.length!==l.length){S.pend.list=k;save('pend')}}
+function pendRow(p){const d=today(),late=!p.done&&p.due&&p.due<d,hoje=!p.done&&p.due===d;
+ const quando=p.done?'resolvida hoje · sai da lista amanhã':p.due?(hoje?'vence hoje':late?'venceu em '+fmt(p.due):'até '+fmt(p.due)):'';
+ return`<div class="item ${p.done?'done':''}"><button class="check ${p.done?'on':''}" data-act="togglePend" data-id="${p.id}" aria-label="${p.done?'Reabrir':'Resolver'}: ${esc(p.title)}">${p.done?'✓':''}</button><span class="pdot" style="background:${pcol(p.cat)}" aria-hidden="true"></span><div class="grow"><div class="t">${esc(p.title)}</div><small>${esc(p.cat)}${quando?' · '+quando:''}</small>${!p.done&&p.prio<3?` <span class="tag ${PPRIO[p.prio][1]}">${PPRIO[p.prio][0]}</span>`:''}${late?' <span class="tag err">Atrasada</span>':hoje?' <span class="tag warn">Hoje</span>':''}${p.note?`<br><small>${esc(p.note)}</small>`:''}</div><button class="iconbtn" data-act="editPend" data-id="${p.id}" aria-label="Editar ${esc(p.title)}">✎</button></div>`}
+function pendHome(){const o=pendOpen().sort(pendSort),top=o.slice(0,3),due=pendDueCount();
+ return`<div class="card"><div class="row between"><h3>Pendências${o.length?` <small class="num">(${o.length})</small>`:''}</h3><a class="btn sm ghost" href="#pendencias">Ver todas</a></div>${due?`<p style="margin-top:6px"><span class="tag err">${due} ${due>1?'vencem hoje ou estão atrasadas':'vence hoje ou está atrasada'}</span></p>`:''}${top.length?`<div class="list">${top.map(pendRow).join('')}</div>`:'<p class="empty">Nenhuma pendência em aberto.</p>'}</div>`}
+V.pendencias=()=>{cleanPend();const d=today(),f=ui.pf||'abertas',open=pendOpen(),done=PL().filter(p=>p.done);
+ const F=[['abertas','Em aberto',open.length],['hoje','Hoje',open.filter(p=>p.due&&p.due<=d).length],['atrasadas','Atrasadas',open.filter(p=>p.due&&p.due<d).length],['feitas','Resolvidas hoje',done.length]];
+ const chips=`<div class="chips" style="margin-bottom:14px">${F.map(([k,n,c])=>`<button class="chip ${f===k?'on':''}" data-act="pendFilter" data-v="${k}">${n}${c?` <span class="num">${c}</span>`:''}</button>`).join('')}</div>`;
+ const quick=`<form class="pquick" data-form="pendQuick" autocomplete="off"><input name="t" placeholder="Nova pendência… (ex.: ligar para o convênio)" aria-label="Nova pendência" maxlength="200"><button class="btn pri" type="submit" aria-label="Adicionar">+</button></form>`;
+ let body;
+ if(f==='abertas'){
+  body=open.length?PCAT.map(([c,col])=>{const l=open.filter(p=>(PCAT.some(x=>x[0]===p.cat)?p.cat:'Outros')===c).sort(pendSort);return l.length?`<div class="card" style="margin-bottom:12px"><h3 class="pcat"><span class="pdot" style="background:${col}" aria-hidden="true"></span>${esc(c)} <small class="num">${l.length}</small></h3><div class="list">${l.map(pendRow).join('')}</div></div>`:''}).join(''):`<div class="card"><p class="empty">Nenhuma pendência em aberto. Escreva acima e toque em +.</p></div>`;
+ }else{
+  const l=(f==='hoje'?open.filter(p=>p.due&&p.due<=d):f==='atrasadas'?open.filter(p=>p.due&&p.due<d):done).sort(pendSort);
+  body=`<div class="card"><div class="list">${l.map(pendRow).join('')}</div>${l.length?'':`<p class="empty">${f==='feitas'?'Nada resolvido hoje ainda.':f==='hoje'?'Nenhuma pendência vence hoje.':'Nenhuma pendência atrasada.'}</p>`}${f==='feitas'&&l.length?'<small>As resolvidas saem da lista automaticamente amanhã.</small>':''}</div>`;
+ }
+ return`<div class="head"><div><small>Assuntos para resolver — fora das metas</small><h1>Pendências</h1></div><button class="btn pri" data-act="newPend">+ Detalhada</button></div>${quick}${chips}${body}`};
+function pendForm(p){const isNew=!p;p=p||{title:'',cat:ui.pcLast||'Pessoal',prio:2,due:'',note:''};
+ modal(isNew?'Nova pendência':'Editar pendência',`<div class="fgrid">${field('O que precisa resolver',`<input name="title" required maxlength="200" value="${esc(p.title)}" placeholder="Ex.: Enviar documentos ao contador">`)}<div class="fgrid two">${field('Assunto',sel('cat',PCAT.map(c=>c[0]),p.cat))}${field('Prioridade',sel('prio',[[1,'🔴 Urgente'],[2,'🟡 Importante'],[3,'⚪ Quando der']],p.prio))}</div>${field('Prazo (opcional)',`<input type="date" name="due" value="${esc(p.due||'')}">`)}${field('Observação (opcional)',`<textarea name="note">${esc(p.note||'')}</textarea>`)}</div>`,
+ {extra:isNew?'':`<button type="button" class="btn danger" data-act="delPend" data-id="${p.id}">Excluir</button>`,cb:f=>{const t=(f.title||'').trim();if(!t)return'Escreva a pendência.';const o={title:t,cat:f.cat,prio:+f.prio||2,due:f.due||'',note:(f.note||'').trim()};ui.pcLast=f.cat;
+  if(isNew)PL().push({id:uid(),...o,done:false,doneAt:null,created:Date.now()});else Object.assign(p,o);save('pend');toast(isNew?'Pendência adicionada':'Pendência salva')}})}
+A.newPend=()=>pendForm(null);
+A.editPend=el=>{const p=PL().find(x=>x.id===el.dataset.id);if(p)pendForm(p)};
+A.delPend=el=>{const id=el.dataset.id;confirmBox('Excluir pendência','Apagar esta pendência de vez?',()=>{S.pend.list=PL().filter(x=>x.id!==id);save('pend');toast('Pendência excluída')})};
+A.togglePend=el=>{const p=PL().find(x=>x.id===el.dataset.id);if(!p)return;p.done=!p.done;p.doneAt=p.done?today():null;save('pend');render();if(p.done)toast('Resolvida! Sai da lista amanhã')};
+A.pendFilter=el=>{ui.pf=el.dataset.v;render()};
+document.addEventListener('submit',e=>{if(e.target.dataset.form!=='pendQuick')return;e.preventDefault();const inp=e.target.querySelector('input[name=t]'),t=(inp.value||'').trim();if(!t){pendForm(null);return}
+ PL().push({id:uid(),title:t,cat:ui.pcLast||'Pessoal',prio:2,due:'',note:'',done:false,doneAt:null,created:Date.now()});save('pend');render();toast('Pendência adicionada — toque em ✎ para definir assunto e prazo');const n=document.querySelector('form[data-form=pendQuick] input');if(n)n.focus()});
+
+/* ===== voltar e início ===== */
+const navHist=[];let navBack=false,lastHash=location.hash||'#inicio';
+const curHash=()=>location.hash||'#inicio';
+A.goBack=()=>{const prev=navHist.pop()||'#inicio';if(prev===curHash()){render._r=null;render();return}navBack=true;location.hash=prev};
+A.goHome=()=>{navHist.length=0;const d=$('#dlg');if(d.open)d.close();if(curHash()==='#inicio'){render();scrollTo({top:0,behavior:'smooth'});return}navBack=true;location.hash='inicio'};
+
 /* ===== roteamento e render ===== */
 function render(){
  document.body.classList.toggle('light',S.core.settings.theme==='light');
@@ -786,11 +838,12 @@ function render(){
  document.body.classList.remove('ob');$('#bnav').style.display='';$('#side').style.display='';
  const h=(location.hash||'#inicio').slice(1);const m=h.match(/^meta-(.+)$/);route=m?'meta':(V[h]?h:'inicio');param=m?m[1]:'';
  if(MODS.find(x=>x[0]===route&&!modOn(x)))route='mais';
- nav();
- const y=scrollY;$('#main').innerHTML=V[route]();if(render._r===route)scrollTo(0,y);else{scrollTo(0,0)}render._r=route;
+ try{cleanPend()}catch(e){}
+ nav();const bb=$('#backBtn');if(bb)bb.hidden=route==='inicio';
+ const y=scrollY;$('#main').innerHTML=(route!=='inicio'?'<button type="button" class="btn sm ghost deskback" data-act="goBack">‹ Voltar</button>':'')+V[route]();if(render._r===route)scrollTo(0,y);else{scrollTo(0,0)}render._r=route;
  const c=$('#chat');if(c&&route==='mentor'&&c.lastElementChild)c.lastElementChild.scrollIntoView({block:'end'});
 }
-addEventListener('hashchange',()=>{render._r=null;render()});
+addEventListener('hashchange',()=>{const h=curHash();if(navBack)navBack=false;else if(h!==lastHash){navHist.push(lastHash);if(navHist.length>60)navHist.shift()}lastHash=h;render._r=null;render()});
 
 /* ===== Notificações, badge e push ===== */
 const IS_IOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -852,7 +905,7 @@ function updateBadgeAndNotify() {
   const overdue = T().filter(t => !t.done && t.date && t.date < d).length;
   const tasksToday = T().filter(t => !t.done && t.date === d).length;
   const habitsPend = H().filter(h => habitScheduled(h, d) && !habitDone(h, d)).length;
-  const pending = overdue + tasksToday + habitsPend;
+  const pending = overdue + tasksToday + habitsPend + pendDueCount();
   // Compromissos se aproximando (próximos 45 min)
   const now = new Date();
   const soonEv = eventsOn(d).filter(e => {

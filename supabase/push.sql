@@ -42,7 +42,7 @@ begin
   return query
     select s.user_id, s.endpoint, s.sub, s.tz,
            (select jsonb_object_agg(p.key, p.data) from public.planner_state p
-             where p.user_id = s.user_id and p.key in ('core','tasks','events','habits'))
+             where p.user_id = s.user_id and p.key in ('core','tasks','events','habits','pend'))
       from public.push_subscriptions s;
 end $$;
 
