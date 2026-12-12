@@ -1,5 +1,5 @@
 // Service worker do Planner 2027 — funciona offline, avisos e badge.
-const VERSION = 'planner-2027-v3';
+const VERSION = 'planner-2027-v4';
 const SHELL = ['./', 'index.html', 'config.js', 'manifest.webmanifest', 'brand/logo.webp', 'brand/symbol.webp',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png'];
 

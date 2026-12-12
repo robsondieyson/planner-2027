@@ -46,6 +46,12 @@ nav.bottom a.on,aside.side a.on{color:var(--accent)}
 nav.bottom a{font-size:11px;padding-inline:0}nav.bottom a span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .backbtn{width:38px;height:38px;color:var(--accent);margin-left:-8px}.backbtn[hidden]{display:none}
 .btn.deskback{display:none}
+.card.fold{padding:0;margin-bottom:10px;overflow:hidden}
+.foldhead{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:10px 16px;border:0;background:transparent;cursor:pointer;text-align:left;color:var(--text-primary)}
+.foldhead .ico{color:var(--accent)}.foldhead .ft{flex:1;font-weight:600;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fcount{min-width:30px;height:26px;padding:0 9px;border-radius:999px;background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent);font-weight:600;font-size:14px;display:inline-grid;place-items:center;font-variant-numeric:tabular-nums}
+.fchev{transition:transform .2s;color:var(--text-secondary)}.fold.open .fchev{transform:rotate(180deg)}
+.foldbody{padding:0 16px 14px;border-top:1px solid var(--border)}
 .pdot{width:10px;height:10px;border-radius:50%;flex:none}
 .pcat{display:flex;align-items:center;gap:8px}
 .pquick{display:flex;gap:8px;margin-bottom:14px}.pquick input{flex:1}
@@ -397,12 +403,15 @@ V.inicio=()=>{const d=today(),h=nowHour(),name=S.core.profile.name||'';const gre
  const motiv=MOTIV[(diffDays('2026-01-01',d)%MOTIV.length+MOTIV.length)%MOTIV.length];
  const od=overdue(),ts=tasksOn(d).sort((a,b)=>a.done-b.done||a.prio-b.prio||(a.time||'').localeCompare(b.time||''));
  const ev=eventsOn(d),hol=holOn(d),hs=H().filter(x=>habitScheduled(x,d));
- const os=O().filter(o=>o.status!=='Concluída'&&o.status!=='Arquivada').slice(0,3);
+ const os=O().filter(o=>o.status!=='Concluída'&&o.status!=='Arquivada');
  return`${demoBanner()}<div class="head"><div><small>${esc(longDate(d))}</small><h1>${greet}${name?', '+esc(name.split(' ')[0]):''}</h1></div><button class="btn pri" data-act="quickAdd">+ Adicionar</button></div>
  <div class="card gold"><div class="hero">${ring(ex.pct,'do dia feito')}<div class="stack"><p style="font-size:18px">${ex.total?(ex.done===ex.total?'Tudo feito hoje. Parabéns!':`Faltam <b>${ex.total-ex.done}</b> de ${ex.total} ações de hoje.`):'Nenhuma ação para hoje ainda.'}</p><p style="font-family:Cinzel,serif;color:var(--brand-champagne)">${esc(motiv)}</p></div></div></div>
- <div class="grid g2 sec"><div class="card"><div class="row between"><h3>Para hoje</h3><a class="btn sm ghost" href="#agenda">Agenda</a></div>${hol.map(x=>`<p style="margin-top:8px"><span class="tag warn">${esc(x.n)}</span></p>`).join('')}<div class="list">${ev.map(e=>eventRow(e)).join('')}${ts.map(t=>taskRow(t,{date:false})).join('')}${!ev.length&&!ts.length?'<p class="empty">Dia livre. Toque em “+ Adicionar” para planejar.</p>':''}</div>${od.length?`<details style="margin-top:8px"><summary style="cursor:pointer;color:var(--error)">${od.length} ${od.length>1?'ações atrasadas':'ação atrasada'}</summary><div class="list">${od.slice(0,8).map(t=>taskRow(t)).join('')}</div><button class="btn sm" style="margin-top:8px" data-act="rescheduleOverdue">Reorganizar atrasadas</button></details>`:''}</div>
- <div class="stack">${pendHome()}<div class="card"><div class="row between"><h3>Hábitos de hoje</h3><a class="btn sm ghost" href="#habitos">Ver todos</a></div><div class="list">${hs.length?hs.map(habitRow).join(''):'<p class="empty">Nenhum hábito para hoje.</p>'}</div></div>
- <div class="card"><div class="row between"><h3>Minhas metas</h3><a class="btn sm ghost" href="#metas">Ver todas</a></div>${os.length?os.map(o=>{const p=objProgress(o);return`<a href="#meta-${o.id}" style="display:block;color:inherit;text-decoration:none;padding:10px 0"><div class="row between"><span>${esc(o.title)}</span><span class="num">${pct(p)}</span></div>${pbar(p)}</a>`}).join(''):'<p class="empty">Crie sua primeira meta.</p>'}</div></div></div>`};
+ <div class="sec">${hol.map(x=>`<p style="margin-bottom:10px"><span class="tag warn">${esc(x.n)}</span></p>`).join('')}
+ ${fold('agenda','agenda','Agenda',ev.length+ts.length,od.length?`<span class="tag err">${od.length} atrasada${od.length>1?'s':''}</span>`:'',`<div class="list">${ev.map(e=>eventRow(e)).join('')}${ts.map(t=>taskRow(t,{date:false})).join('')}${!ev.length&&!ts.length?'<p class="empty">Dia livre. Toque em “+ Adicionar” para planejar.</p>':''}</div>${od.length?`<h3 style="margin-top:14px;color:var(--error)">${od.length} ${od.length>1?'ações atrasadas':'ação atrasada'}</h3><div class="list">${od.map(t=>taskRow(t)).join('')}</div><button class="btn sm" style="margin-top:8px" data-act="rescheduleOverdue">Reorganizar atrasadas</button>`:''}`,'#agenda','Abrir a agenda')}
+ ${(()=>{const po=pendOpen().sort(pendSort),pd=pendDueCount();return fold('pend','pendencias','Pendências',po.length,pd?`<span class="tag err">${pd} p/ hoje</span>`:'',po.length?`<div class="list">${po.map(pendRow).join('')}</div>`:'<p class="empty">Nenhuma pendência em aberto.</p>','#pendencias','Abrir pendências')})()}
+ ${fold('habitos','habitos','Hábitos',hs.length,hs.length?`<small class="num">${hs.filter(x=>habitDone(x,d)).length} feito${hs.filter(x=>habitDone(x,d)).length===1?'':'s'}</small>`:'',`<div class="list">${hs.length?hs.map(habitRow).join(''):'<p class="empty">Nenhum hábito para hoje.</p>'}</div>`,'#habitos','Ver todos os hábitos')}
+ ${fold('metas','metas','Metas',os.length,'',os.length?os.map(o=>{const p=objProgress(o);return`<a href="#meta-${o.id}" style="display:block;color:inherit;text-decoration:none;padding:10px 0"><div class="row between"><span>${esc(o.title)}</span><span class="num">${pct(p)}</span></div>${pbar(p)}</a>`}).join(''):'<p class="empty">Crie sua primeira meta.</p>','#metas','Abrir metas')}
+ </div>`};
 const demoBanner=()=>S.core.demo?`<div class="banner row between"><span>Exemplo com dados fictícios.</span><button class="btn sm" data-act="clearDemo">Começar com meus dados</button></div>`:'';
 function habitRow(h){const d=today(),v=habitVal(h,d),done=habitDone(h,d);
  return`<div class="item ${done?'done':''}">${h.kind==='quant'?`<div style="width:94px" class="row"><button class="iconbtn" style="width:36px;height:36px;border:1px solid var(--border)" data-act="habitStep" data-id="${h.id}" data-s="-1" aria-label="Diminuir">−</button><button class="iconbtn" style="width:36px;height:36px;border:1px solid var(--accent);color:var(--accent)" data-act="habitStep" data-id="${h.id}" data-s="1" aria-label="Aumentar">+</button></div>`:`<button class="check ${done?'on':''}" data-act="toggleHabit" data-id="${h.id}" aria-label="Marcar hábito ${esc(h.name)}">${done?'✓':''}</button>`}<div class="grow"><div class="t">${esc(h.name)}</div><small>${h.kind==='quant'?`<span class="num">${nf(v,1)} / ${nf(h.target,1)} ${esc(h.unit||'')}</span> · `:''}sequência ${streak(h)} · ${esc(h.cat||'')}</small></div></div>`}
@@ -785,6 +794,13 @@ document.addEventListener('submit',e=>{const f=e.target.dataset.form;if(!f)retur
  if(f==='vision'){Object.assign(S.life.vision,d);save('life');toast('Visão salva')}
  if(f==='profile'){S.core.profile.name=d.name.trim();Object.assign(S.core.settings.work,{start:d.start,end:d.end,limit:Math.max(15,+d.limit||120)});S.core.settings.tz=d.tz;S.core.settings.theme=d.theme;save('core');render();toast('Ajustes salvos')}
  if(f==='chat'){const q=d.q;e.target.reset();sendChat(q)}});
+
+/* ===== linhas recolhíveis da tela Hoje ===== */
+const FOLDK='planner2027.fold';
+let foldOpen={};try{foldOpen=JSON.parse(localStorage.getItem(FOLDK)||'{}')||{}}catch(e){}
+function fold(k,icon,title,count,extra,inner,href,linkTxt){const o=!!foldOpen[k];
+ return`<div class="card fold ${o?'open':''}"><button type="button" class="foldhead" data-act="fold" data-k="${k}" aria-expanded="${o}">${ic(icon)}<span class="ft">${esc(title)}</span>${extra||''}<span class="fcount">${count}</span><svg class="ico fchev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>${o?`<div class="foldbody">${inner}<div style="margin-top:10px"><a class="btn sm ghost" href="${href}">${esc(linkTxt)} ›</a></div></div>`:''}</div>`}
+A.fold=el=>{const k=el.dataset.k;foldOpen[k]=!foldOpen[k];try{localStorage.setItem(FOLDK,JSON.stringify(foldOpen))}catch(e){}render()};
 
 /* ===== pendências ===== */
 const PCAT=[['Consultório','#729BC7'],['Cirurgias/Hospitais','#C6A15B'],['Financeiro','#4CAF80'],['Família','#D98BA8'],['Projetos/Livros','#A88BD9'],['Pessoal','#D4A54A'],['Outros','#A3A3A3']];
